@@ -10,7 +10,7 @@ pavement.*
 A parachute you wear on your back: step off a rooftop, the canopy opens, steer with your movement keys and land
 without a scratch. Find one, rarely, in army gear, or sew your own from a backpack and a few everyday items.
 
-Version **0.1.10** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `KnoxParachute` · Workshop:
+Version **0.1.11** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `KnoxParachute` · Workshop:
 [3851407334](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334)
 
 <!-- in-game animation: coming -->
@@ -230,10 +230,10 @@ Full details, with the game code each point was checked against (in French): [do
 
 ## Languages
 
-English, French, Spanish (also for Mexico and Chile), Brazilian Portuguese, Russian and Simplified Chinese. Spanish,
-Portuguese, Russian and Chinese are **AI translations: corrections welcome** (GitHub Issues or Workshop comments). A
-missing line stays in English. The game's Chinese font lacks some simplified characters: a few may not show, as in the
-game's own Chinese text.
+English, French, Spanish (also for Mexico, Chile and Argentina), Brazilian Portuguese, Russian and Simplified Chinese.
+Spanish, Portuguese, Russian and Chinese are **AI translations: corrections welcome** (GitHub Issues or Workshop
+comments). A missing line stays in English. The game's Chinese font lacks some simplified characters: a few may not
+show, as in the game's own Chinese text.
 
 ## FAQ
 

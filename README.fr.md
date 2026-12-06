@@ -11,7 +11,7 @@ Un parachute à porter sur le dos : vous sautez du toit d'un immeuble, la voile 
 touches de déplacement et vous vous posez sans une égratignure. On le trouve, rarement, dans le matériel de l'armée,
 ou on le coud avec un sac à dos et quelques objets du jeu.
 
-Version **0.1.10** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `KnoxParachute` · Workshop : [3851407334](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334)
+Version **0.1.11** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `KnoxParachute` · Workshop : [3851407334](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334)
 
 <!-- in-game animation: coming -->
 
@@ -234,10 +234,10 @@ Tout le détail, avec le code du jeu vérifié pour chaque point : [docs/techniq
 
 ## Langues
 
-Anglais, français, espagnol (aussi pour le Mexique et le Chili), portugais du Brésil, russe et chinois simplifié.
-L'espagnol, le portugais, le russe et le chinois sont **traduits par IA : corrections bienvenues** (Issues GitHub ou
-commentaires du Workshop). Une phrase qui manque reste en anglais. La police chinoise du jeu n'a pas tous les
-caractères simplifiés : quelques-uns peuvent ne pas s'afficher, comme dans les textes du jeu.
+Anglais, français, espagnol (aussi pour le Mexique, le Chili et l'Argentine), portugais du Brésil, russe et chinois
+simplifié. L'espagnol, le portugais, le russe et le chinois sont **traduits par IA : corrections bienvenues** (Issues
+GitHub ou commentaires du Workshop). Une phrase qui manque reste en anglais. La police chinoise du jeu n'a pas tous
+les caractères simplifiés : quelques-uns peuvent ne pas s'afficher, comme dans les textes du jeu.
 
 ## Questions fréquentes
 

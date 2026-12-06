@@ -673,9 +673,9 @@ SC[#SC + 1] = { "n", "scripts : objets, recettes (couture, repliage), sons, voil
         need(U.exists(media .. "/sound/" .. n .. ".wav"), "fichier " .. n .. ".wav")
     end
     need(soundsDef.KP_Wind and soundsDef.KP_Wind.keys.loop == "true", "KP_Wind en boucle")
-    -- traductions : FR et EN, puis (décembre 2026) ES (copié dans ES_MX et ES_CL), PTBR, RU, CN ; chaque langue a
+    -- traductions : FR et EN, puis (décembre 2026) ES (copié dans ES_MX, ES_CL et AR), PTBR, RU, CN ; chaque langue a
     -- les mêmes clés que EN, fichier par fichier, et un Mod.json (description du mod.info) hors FR et EN
-    local LANGS = { "FR", "EN", "ES", "ES_MX", "ES_CL", "PTBR", "RU", "CN" }
+    local LANGS = { "FR", "EN", "ES", "ES_MX", "ES_CL", "AR", "PTBR", "RU", "CN" }
     local EN = {}
     for _, f in ipairs({ "ItemName", "Tooltip", "Recipes", "Sandbox", "UI", "IG_UI" }) do
         EN[f] = S.readJsonStrings(o.root .. "/shared/Translate/EN/" .. f .. ".json")

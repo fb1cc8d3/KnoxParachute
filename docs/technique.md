@@ -268,14 +268,14 @@ quatre listes de butin de l'armée complétées (voir [ou-trouver.md](ou-trouver
 |---|---|---|
 | Anglais | EN | `media/lua/shared/Translate/EN/` (`IG_UI`, `ItemName`, `Recipes`, `Sandbox`, `Tooltip`, `UI`) |
 | Français | FR | `media/lua/shared/Translate/FR/` (mêmes fichiers) ; plus `Mod.json` |
-| Espagnol | ES, ES_MX, ES_CL | `media/lua/shared/Translate/ES/`, copié tel quel dans `ES_MX/` et `ES_CL/` ; plus `Mod.json` |
+| Espagnol | ES, ES_MX, ES_CL, AR | `media/lua/shared/Translate/ES/`, copié tel quel dans `ES_MX/`, `ES_CL/` et `AR/` ; plus `Mod.json` |
 | Portugais du Brésil | PTBR | `media/lua/shared/Translate/PTBR/` ; plus `Mod.json` |
 | Russe | RU | `media/lua/shared/Translate/RU/` ; plus `Mod.json` |
 | Chinois simplifié | CN | `media/lua/shared/Translate/CN/` ; plus `Mod.json` |
 
 Vérifié dans le code du jeu 42.22.2 (détails dans [sources.md](sources.md)) :
 - une phrase absente dans la langue du joueur reste en anglais (`Translator.forLanguageStack`) ;
-- l'espagnol du Mexique et du Chili (`ES_MX`, `ES_CL`) ne reprend pas `ES` tout seul (leur `language.json` n'a pas de
+- l'espagnol du Mexique, du Chili et d'Argentine (`ES_MX`, `ES_CL`, `AR`) ne reprend pas `ES` tout seul (leur `language.json` n'a pas de
   clé `base`) : sans la copie, ces joueurs verraient l'anglais. Le russe n'est pas copié en ukrainien, ni le chinois
   simplifié en chinois traditionnel ;
 - `Mod.json` traduit la description dans la liste des mods (`Translator.readModTranslation`) ; sans clé `name`, le nom
@@ -284,6 +284,6 @@ Vérifié dans le code du jeu 42.22.2 (détails dans [sources.md](sources.md)) :
   chinois traditionnel) n'a pas tous les caractères simplifiés : ceux qui manquent ne s'affichent pas, dans le mod
   comme dans les textes du jeu (aucun caractère du mod ne manque en plus) ⏳ à voir en jeu ;
 - registre : vouvoiement en français et en russe, tutoiement en espagnol, « você » en portugais, comme le jeu ; le banc
-  solo (scénario « n ») vérifie le vouvoiement des textes français et les clés des 8 dossiers de langue.
+  solo (scénario « n ») vérifie le vouvoiement des textes français et les clés des 9 dossiers de langue.
 
 Contrôle des traductions : [developper.md](developper.md#contrôles).

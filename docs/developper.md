@@ -17,7 +17,7 @@ jeu et contrôles.
 | `media/lua/client/KnoxParachute/KP_Render.lua` | dessin 3D et 2D des voiles |
 | `media/lua/server/KnoxParachute/KP_Server.lua` | le serveur (vérifications, objet porté, chute de sa copie, relais) |
 | `media/lua/server/KnoxParachute/KP_Loot.lua` | butin |
-| `media/lua/shared/Translate/<LANGUE>/` | traductions (EN, FR, ES, ES_MX, ES_CL, PTBR, RU, CN) |
+| `media/lua/shared/Translate/<LANGUE>/` | traductions (EN, FR, ES, ES_MX, ES_CL, AR, PTBR, RU, CN) |
 | `media/scripts/KnoxParachute/` | objets, recettes, sons, voile 3D (`KP_Canopy3D.txt`, généré) |
 | `media/AnimSets/player/*/KP_Canopy*.xml` | pose sous la voile (attente, déplacement, chute, sous-états des mains) |
 | `media/clothing/clothingItems/KP_ParachutePack.xml`, `media/fileGuidTable.xml` | le vêtement du parachute porté (aspect du sac ALICE du jeu) |

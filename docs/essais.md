@@ -15,7 +15,7 @@ Lua 5.5 (`/opt/homebrew/bin/lua`), jeu imité d'après le code du jeu 42.22.2.
   parachute retiré ou 2e parachute enfilé en plein vol, chute dure pendant l'ouverture, sauvegarde en l'air, eau,
   toit bas, option de vitesse (0,5 et 1,25), dessin 2D, lumière de la voile (cas j3 : toit avec une pièce dessous),
   pose (image fixe entre 0,50 et 0,60), butin et son option, scripts (objets, 2 recettes et 15 sacs, 3 sons, 9
-  modèles de voile, objets du jeu vérifiés dans ses scripts), traductions (8 dossiers de langue, mêmes clés que EN,
+  modèles de voile, objets du jeu vérifiés dans ses scripts), traductions (9 dossiers de langue, mêmes clés que EN,
   vouvoiement en français, `KP.VERSION` = `modversion` de `mod.info`), 5 nœuds d'animation ; syntaxe Kahlua et
   méthodes du jeu vérifiées dans Umbrella 42.22.
 - **Multijoueur** (`tests/sim_mp.lua`, scénarios dans `tests/kp/scen_mp.lua`) : 13 étapes — serveur + parachutiste
