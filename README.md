@@ -10,7 +10,7 @@ pavement.*
 A parachute you wear on your back: step off a rooftop, the canopy opens, steer with your movement keys and land
 without a scratch. Find one, rarely, in army gear, or sew your own from a backpack and a few everyday items.
 
-Version **0.1.11** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `KnoxParachute` · Workshop:
+Version **0.1.12** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `KnoxParachute` · Workshop:
 [3851407334](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334)
 
 <!-- in-game animation: coming -->

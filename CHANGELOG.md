@@ -2,6 +2,24 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.12 — 09/12/2026
+
+**Reconnexion en plein saut : la voile est rangée tout de suite.** En multijoueur, un joueur qui se reconnecte avec
+une voile ouverte sur le dos (déconnecté en l'air) demande au serveur de la changer en parachute à replier. Cette
+demande partait dès la création du personnage, avant la première image du jeu : un envoi fait à ce moment n'arrive
+jamais au serveur. Le mod ne la renvoyait que 3 s plus tard. Trouvé par pz-modkit (règle `send-before-tick`) en
+ré-essayant la série Knox. Rien ne change en solo, ni dans le monde.
+
+- `KP_Client.lua` (`onCreatePlayer`) : en solo, la voile se rouvre comme avant ; en multijoueur, la vérification de
+  `onTick` est avancée à la première image (`Client.checkAt = 0`), qui envoie la demande.
+- `KP_Core.lua` : `KP.VERSION` = 0.1.12.
+
+**Tests** :
+
+- Hors jeu ✅ : `tests/sim_kp.lua`, tous les scénarios.
+- En jeu ✅ (42.22.2, banc pz-modkit, serveur dédié à 2 joueurs) : reconnexion avec une voile ouverte sur le dos, la
+  première demande arrive au serveur (`land` n° 1 dans son journal). Saut avec la touche E : ⏳ essai à la main.
+
 ## 0.1.11 — 06/12/2026
 
 **L'espagnol aussi pour l'Argentine.** Un joueur dont le jeu est en espagnol d'Argentine voyait le mod en anglais. La

@@ -634,7 +634,15 @@ local function onCreatePlayer(playerIndex, player)
     lockPose(player, false)
     KP.log(string.format("player created at z=%.2f, worn on the back: %s (mode %s, mod %s)",
         player:getZ(), tostring(KP.backType(player)), KP.mode(), KP.VERSION))
-    if KP.wearsOpen(player) then orphanOpenCanopy(player) end
+    if KP.wearsOpen(player) then
+        if KP.mode() == "sp" then
+            Client.open(player, "resume")    -- solo : la voile se rouvre (comme orphanOpenCanopy)
+        else
+            -- multijoueur : un envoi fait avant la première image du jeu n'arrive jamais au serveur (42.22.2,
+            -- pz-modkit 0.4.3) ; onTick fait la vérification dès la première image
+            Client.checkAt = 0
+        end
+    end
 end
 
 Events.OnPlayerUpdate.Add(onPlayerUpdate)
