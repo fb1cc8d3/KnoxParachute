@@ -2,6 +2,20 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.14 — 12/12/2026
+
+**La version annoncée sur le Workshop suit celle du mod.** `mod/workshop.txt` annonçait encore la 0.1.12 après le
+passage en 0.1.13. Le défaut vient de moi, pas du mod : la 0.1.13 ne changeait qu'un commentaire, et j'ai oublié cette
+ligne. Rien d'autre ne bouge.
+
+- `mod/workshop.txt` : « Version 0.1.14. Build 42.22 and later. »
+- `KP_Core.lua` : `KP.VERSION` = 0.1.14 ; `mod.info` et les deux README suivent.
+
+**Tests** :
+
+- Hors jeu ✅ : `tests/sim_kp.lua`, tous les scénarios (aucune ligne exécutée ne change).
+- En jeu : sans objet pour cette version.
+
 ## 0.1.13 — 12/12/2026
 
 **Un `%` signalé par pz-modkit : faux positif, vérifié.** pz-modkit signalait
