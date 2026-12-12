@@ -50,6 +50,7 @@ local function frameName(elapsed)
     if elapsed < nOpen * D.openMs then
         return D.open[math.max(1, math.min(nOpen, math.floor(elapsed / D.openMs) + 1))]
     end
+    -- pz-modkit: ignore kahlua-modulo -- le retour ci-dessus garantit elapsed >= nOpen * openMs : le quotient est positif
     local k = math.floor((elapsed - nOpen * D.openMs) / D.breatheMs) % #D.breathe
     return D.breathe[k + 1]
 end

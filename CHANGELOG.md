@@ -2,6 +2,24 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.13 — 12/12/2026
+
+**Un `%` signalé par pz-modkit : faux positif, vérifié.** pz-modkit signalait
+`math.floor((elapsed - nOpen * D.openMs) / D.breatheMs) % #D.breathe` comme un index qui pourrait être négatif, à cause
+du `%` de Kahlua qui garde le signe de son opérande. Le retour placé deux lignes au-dessus (`if elapsed < nOpen *
+D.openMs then return … end`) garantit `elapsed >= nOpen * D.openMs` : le quotient est toujours positif, l'index ne peut
+pas sortir de la table. Le marqueur `-- pz-modkit: ignore` le dit sur place, avec la raison, pour que la prochaine
+lecture n'ait pas à refaire la démonstration. Rien ne change pour les joueurs : aucune ligne exécutée ne change, le
+monde, le solo et les parties en cours restent identiques.
+
+- `KP_Render.lua` (`frameName`) : `-- pz-modkit: ignore kahlua-modulo` et la raison, au-dessus du calcul.
+- `KP_Core.lua` : `KP.VERSION` = 0.1.13.
+
+**Tests** :
+
+- Hors jeu ✅ : `tests/sim_kp.lua`, tous les scénarios (aucune ligne de code exécutée n'a changé).
+- En jeu : sans objet pour cette version ; les essais de la 0.1.12 restent valables.
+
 ## 0.1.12 — 09/12/2026
 
 **Reconnexion en plein saut : la voile est rangée tout de suite.** En multijoueur, un joueur qui se reconnecte avec
