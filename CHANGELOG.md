@@ -14,7 +14,10 @@ ligne. Rien d'autre ne bouge.
 **Tests** :
 
 - Hors jeu ✅ : `tests/sim_kp.lua`, tous les scénarios (aucune ligne exécutée ne change).
-- En jeu : sans objet pour cette version.
+- En jeu : sans objet pour cette version. Réessayée quand même avant l'envoi sur le Workshop ✅ (16/12/2026, jeu
+  42.23.0, banc de pz-modkit) : saut du toit du parking de Louisville en dédié (l'autre joueur regarde), en hébergé
+  (l'invitée saute, l'hôte regarde) et en solo ; voile ouverte vers l'étage 7,4, 3 à 6 s de descente, posé sans
+  blessure, voile vue ouverte par l'autre joueur toute la descente ; aucune erreur Lua du mod.
 
 ## 0.1.13 — 12/12/2026
 
