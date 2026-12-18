@@ -27,6 +27,11 @@ return function(o)
                             verbose = o.verbose, patches = o.patches })
     local step = function(id, title) print("(" .. id .. ") " .. title) end
     local ok = function(id, msg) print("-> (" .. id .. ") OK" .. (msg and (" " .. msg) or "")) end
+    -- Aller-retour du faux réseau au-delà du réglage par défaut (40 + 40 ms) : 0 par défaut. Les attentes fixes qui
+    -- guettent une livraison (objet donné par le serveur, voile relayée) s'allongent d'autant à forte latence ; sans
+    -- cela, le banc échouait à 300 + 200 ms ou 500 + 300 ms sans défaut du mod (vu le 18/12/2026).
+    local lag = math.max(0, 2 * ((o.latency or 40) + (o.jitter or 40)) - 160) / 1000
+    local function settle(s) H:run(s + lag) end
 
     -- ------------------------------------------------------------ 0. chargement
     step("0", "chargement : serveur (shared + server), joueurs (shared + client + server qui sort tout de suite)")
@@ -72,7 +77,7 @@ return function(o)
     local canTicks = {}
     -- tolérances : l'information met du temps à venir (A → serveur → B, et le tic du serveur) ; au réglage
     -- par défaut (40 + 40 ms), ±0,35 étage et ±1,5 case ; plus de latence = plus d'écart permis.
-    local extra = math.max(0, 2 * ((o.latency or 40) + (o.jitter or 40)) - 160) / 1000
+    local extra = lag
     local zTol, xyTol = 0.35 + 1.3 * extra, 1.5 + 2.5 * extra
     table.insert(H.serverProbes, function(p)
         -- (avant que le serveur reçoive « open », la copie tombe comme dans le jeu : 0,08 étage/s par tic)
@@ -119,7 +124,9 @@ return function(o)
             if f.aGap > aMaxGap then aMaxGap = f.aGap end
             if f.aGap >= 1 then aHidden = aHidden + 1 end
         end
-        if firstOpen and f.aOpen and f.t > firstOpen + 600 and f.az > 0.3 then
+        -- (600 ms au réglage par défaut : le temps que « open » aille de A au serveur puis à B ; plus de latence, plus
+        -- d'attente : à 300 + 200 ms, B ne pouvait pas encore savoir avant 1 s, et le banc échouait sans défaut du mod)
+        if firstOpen and f.aOpen and f.t > firstOpen + 600 + extra * 1000 and f.az > 0.3 then
             frames = frames + 1
             if f.inWorld then inWorld = inWorld + 1 end
             local dz = math.abs((f.z or -9) - f.az)
@@ -223,6 +230,19 @@ return function(o)
     H:check(n(B, "KP_Wind") >= 1, "B n'entend pas le vent de A")
     H:check(n(B, nil, "relayé") == 0 and n(A, nil, "relayé") == 0, "sons relayés par le jeu (entendus deux fois)")
     H:check(n(A, nil, "playSound") == 0 and n(B, nil, "playSound") == 0, "playSound en multijoueur (relayé aux voisins)")
+    -- relais dans le désordre (0.1.15) : la 3e position d'une voile neuve (k = 400 ms) passe devant le message
+    -- d'ouverture ; B joue le son une fois (pas à nouveau quand « o » arrive). Une voile vue pour la première fois
+    -- 8 s après son ouverture (joueur qui arrive à portée) : pas de son.
+    local VB, open0 = B.env.KnoxParachute.View, n(B, "KP_Open")
+    local fx, fy = B.localPlayer._x + 6, B.localPlayer._y
+    VB.onCanopy({ i = 9, n = 9001, on = true, x = fx, y = fy, z = 12, s = 3, k = 400 })
+    VB.onCanopy({ i = 9, n = 9001, on = true, o = true, x = fx, y = fy, z = 12.2, s = 0, k = 0 })
+    H:check(n(B, "KP_Open") == open0 + 1, string.format("chez B, position relayée avant l'ouverture : son d'ouverture joué %d fois (attendu 1)", n(B, "KP_Open") - open0))
+    VB.onCanopy({ i = 8, n = 9002, on = true, x = fx, y = fy + 3, z = 5, s = 40, k = 8000 })
+    H:check(n(B, "KP_Open") == open0 + 1, "chez B, voile vue 8 s après son ouverture : son d'ouverture joué")
+    VB.onCanopy({ i = 9, n = 9001, on = false, x = fx, y = fy, z = 12 })
+    VB.onCanopy({ i = 8, n = 9002, on = false, x = fx, y = fy + 3, z = 5 })
+    H:run(0.3)
     ok("d")
 
     -- ------------------------------------------------------------ e. messages forgés
@@ -255,7 +275,7 @@ return function(o)
     sa2:setWornItem(BACK, np)
     H.net:post(S, A, "invadd", { iid = np._id, ft = PACKED })
     for i, it in ipairs(la._inv._items) do if it._ft == USED then table.remove(la._inv._items, i); break end end
-    H:run(0.5)
+    settle(0.5)
     H:check(back(la) == PACKED, "A n'a pas récupéré son parachute plié")
     H:teleport(A, ROOF.x, ROOF.y, ROOF.z)
     H:run(0.6)
@@ -282,7 +302,7 @@ return function(o)
     la._dead = true
     A:fire("OnPlayerDeath", la)
     sa2._dead = true                                                 -- le serveur voit aussi la mort
-    H:run(1.5)
+    settle(1.5)
     H:check(la._vars.KP_Canopy == false, "A : pose pas retirée")
     H:check(S.env.KnoxParachute.Server.canopies[1] == nil, "le serveur garde la voile d'un mort")
     H:check(B.env.KnoxParachute.View.remote[1] == nil and B.players[1]._vars.KP_Canopy == false, "B voit encore la voile de A")
@@ -292,7 +312,7 @@ return function(o)
     step("g", "A2 (nouvelle partie de alice) saute, se déconnecte en l'air, revient : reposé au sol, sans dégâts")
     H:disconnect(A)
     local A2, la2 = H:connect("A2", { id = 3, user = "alice", x = ROOF.x, y = ROOF.y, z = ROOF.z, worn = { [BACK] = PACKED } })
-    H:run(0.5)
+    settle(0.5)
     la2._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
     H:check(H:runUntil(function() return la2._vars.KP_Canopy == true and la2._z < 6 end, 6), "A2 : pas d'ouverture", H:context())
     local x, y, z = la2._x, la2._y, la2._z
@@ -316,7 +336,7 @@ return function(o)
     step("h", "C (ouverture automatique coupée) tombe 2,5 s du toit de la tour (z = 26) puis appuie sur K : le serveur, dont la copie est en retard et à l'étage entier, accepte (revue 0.1.0 § 3)")
     local C, lc = H:connect("C", { id = 5, user = "carol", x = TOWER.x, y = TOWER.y, z = TOWER.z, worn = { [BACK] = PACKED } })
     C.sandbox.KnoxParachute.AutoOpen = false
-    H:run(0.6)
+    settle(0.6)
     local KSv = S.env.KnoxParachute.Server
     local sc = S.players[5]
     -- la règle elle-même, sur la copie du serveur (z = 26) : 5 étages plus bas à 12 étages/s, oui ; 2,5 étages
@@ -375,7 +395,7 @@ return function(o)
     table.insert(sc._inv._items, p2)
     H.net:post(S, C, "invadd", { iid = p2._id, ft = PACKED })
     sc:setWornItem(BACK, p1)                                 -- (envoyé à tous : SyncClothing)
-    H:run(0.5)
+    settle(0.5)
     H:check(back(lc) == PACKED, "C n'a pas reçu son parachute plié")
     H:teleport(C, TOWER.x, TOWER.y, TOWER.z)
     H:run(0.6)
@@ -395,6 +415,15 @@ return function(o)
     end, 5)
     H:check(closedC and closedS, string.format("voile pas fermée sous un parachute plié (chez C %s, serveur %s)", tostring(closedC), tostring(closedS)), H:context())
     H:check(reopened, "le 2e parachute de C ne s'est pas ouvert", H:context())
+    -- l'« abort » de la 1re voile, envoyé une image avant l'« open » de la 2e, peut arriver après lui (messages dans
+    -- le désordre : vu au banc à 150 + 150 ms, graine 4, jusqu'à la 0.1.14) ; ici livré exprès en retard : le
+    -- serveur ne doit fermer que la voile que le message nomme
+    H:check(H:runUntil(function() local cc = KSv.canopies[5]; return cc and not cc.landed end, 3), "serveur : 2e voile de C pas ouverte", H:context())
+    local q2 = KSv.canopies[5].q
+    H.net:clientCommand(C, lc, "KnoxParachute", "abort", { q = q2 - 1, why = "open canopy no longer worn (late, 1st canopy)" })
+    settle(0.4)
+    local cc2 = KSv.canopies[5]
+    H:check(cc2 and cc2.q == q2 and not cc2.landed, "serveur : un « abort » en retard de la 1re voile a fermé la 2e", H:context())
     H:check(H:runUntil(function() return lc._vars.KP_Canopy == false end, 25), "C ne s'est pas posé", H:context())
     H:run(4)
     local invS = Game.invTypes(sc)
@@ -409,7 +438,7 @@ return function(o)
     local p3 = H:newItem(S, PACKED)
     table.insert(sc._inv._items, p3)
     sc:setWornItem(BACK, p3)
-    H:run(0.5)
+    settle(0.5)
     H:teleport(C, TOWER.x, TOWER.y, TOWER.z)
     H:run(0.6)
     local kDamage, st0 = #H.fallDamage, { silenced = KSv.stats.silenced, resumed = KSv.stats.resumed }
@@ -419,7 +448,9 @@ return function(o)
     -- vers le sud (arrière + gauche) : contre la façade nord de la tour, là où le serveur a des cases (sa copie y tomberait)
     H:hold(C, Game.KEYMAP.Backward, true)
     H:hold(C, Game.KEYMAP.Left, true)
-    H:runUntil(function() return lc._z < 22 end, 5)
+    -- (à forte latence, l'objet ouvert arrive tard du serveur : C peut être déjà sous l'étage 22 avant d'avoir glissé
+    -- jusqu'à la façade ; le suivi de y ne commence qu'une fois contre elle)
+    H:runUntil(function() return lc._z < 22 and lc._y > 1945 end, 5)
     H.net.cut = { from = "C", cmd = "pos", untilT = H.now + 11000 }
     -- vitesse de chute de la copie du serveur de C, tic par tic, tant que C est sous la voile : sans
     -- protection, elle monte de 0,08 étage/s par tic (dégâts au sol si elle arrive à 2,236 avant le « land »)

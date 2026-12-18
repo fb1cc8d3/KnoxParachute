@@ -99,8 +99,10 @@ local plausible = Server.plausible
 
 -- Relaie l'état d'une voile aux joueurs proches (sauf le parachutiste, qui le connaît).
 local function relay(player, c, extra)
+    -- k : âge de la voile sur le serveur (ms depuis son « open ») ; les autres joueurs s'en servent pour jouer le son
+    -- d'ouverture même quand une position relayée arrive avant le message d'ouverture (KP_View.lua, 0.1.15)
     local args = { i = KP.netId(player), n = c.n, on = true, x = c.x, y = c.y, z = c.z, u = c.u, w = c.w,
-                   a = c.a, b = c.b, g = c.g, v = c.v, s = c.s, rs = c.resume }
+                   a = c.a, b = c.b, g = c.g, v = c.v, s = c.s, rs = c.resume, k = math.floor(now() - (c.openMs or now())) }
     for k, v in pairs(extra or {}) do args[k] = v end
     return KP.toNear("canopy", args, c.x, c.y, KP.NEAR, player)
 end
@@ -227,10 +229,15 @@ function H.land(player, args)
 end
 
 -- Voile fermée sans atterrissage (mort en l'air, ouverture annulée) : rien à changer dans l'inventaire.
+-- Seulement la voile que le message nomme (q), comme pour « pos » : un 2e parachute plié enfilé sous la voile la
+-- ferme puis s'ouvre aussitôt, et l'« abort » de la 1re peut arriver APRÈS l'« open » de la 2e (deux messages
+-- envoyés à une image d'écart) ; sans ce contrôle, le serveur fermait la 2e, sa copie tombait, et le joueur se
+-- posait avec des dégâts de chute (banc hors jeu à 150 + 150 ms de latence, 0.1.15).
 function H.abort(player, args)
     local id = KP.netId(player)
     local c = Server.canopies[id]
     if not c or (c.landed and not c.silenced) then return ignore(player, "abort", "no open canopy") end
+    if Net.num(args.q) ~= c.q then return ignore(player, "abort", "other canopy") end
     c.landed, c.silenced = true, nil
     c.holdUntil = now() + GRACE_MS
     relay(player, c, { on = false })

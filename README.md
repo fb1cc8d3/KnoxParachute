@@ -10,7 +10,7 @@ pavement.*
 A parachute you wear on your back: step off a rooftop, the canopy opens, steer with your movement keys and land
 without a scratch. Find one, rarely, in army gear, or sew your own from a backpack and a few everyday items.
 
-Version **0.1.14** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `KnoxParachute` · Workshop:
+Version **0.1.15** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `KnoxParachute` · Workshop:
 [3851407334](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334)
 
 <!-- in-game animation: coming -->
@@ -165,10 +165,13 @@ draws the canopies on their own.
 - Server: `Mods=KnoxParachute` (and `WorkshopItems=3851407334`).
 - Admin: nothing to set. The game's speed anti-cheat is untouched (2.5 tiles/s at most, against 20). Tip: add
   `-KnoxParachute.pos` to `ClientCommandFilter` to keep the command log clean.
-- Status: checked by an off-game multiplayer test bench (one server and three players, with up to 300 ms of latency
-  and as much jitter). First real multiplayer test on 5 December 2026 (a local dedicated server and two games on one
+- Status: checked by an off-game multiplayer test bench (one server and three players, with up to 500 ms of latency
+  and 300 ms of jitter). First real multiplayer test on 5 December 2026 (a local dedicated server and two games on one
   Mac): other players did not see the jumper's body under the canopy, nor their glide. Fixed in 0.1.10 and retested
   in game the same day: for the other player, the jumper now glides all the way down and lands at the same spot.
+  Retested on 18 December 2026 (dedicated, hosted, single player): two jumps at once, leaving the game in the air, a
+  reserve parachute, repacking. 0.1.15 fixes a reserve canopy that the server sometimes closed too early: others lost
+  sight of it.
 
 Who does what, how to test with friends (in French): [docs/multijoueur.md](docs/multijoueur.md).
 
@@ -223,9 +226,9 @@ Full details, with the game code each point was checked against (in French): [do
   you have never seen (its field of view; the same happens on a tall roof). Steer toward the top of the screen and the
   ground appears. Seen in game on 5 Dec 2026; this is not the old black-square bug, fixed in 0.1.9.
 - **In-game tests**: single player (jump from the parking garage, opening, descent, steering, landing on a roof and in
-  the street, canopy look, pose), and one local multiplayer test (see [Multiplayer](#multiplayer)). Not yet seen in
-  game: repacking, climbing over the railing, opening with the K key, a night jump, and some earlier fixes, which
-  pass the off-game test benches. Seen in game on 5 Dec 2026: the jumper drawn all the way down (0.1.4) and no more
+  the street, canopy look, pose), and local multiplayer tests (see [Multiplayer](#multiplayer)). Seen on 18 Dec 2026:
+  repacking, opening with the K key, a night jump. Not yet seen in game: climbing over the railing, and some earlier
+  fixes, which pass the off-game test benches. Seen in game on 5 Dec 2026: the jumper drawn all the way down (0.1.4) and no more
   black squares on the ground (0.1.9). Details (in French): [docs/essais.md](docs/essais.md).
 
 ## Languages

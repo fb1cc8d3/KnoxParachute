@@ -2,6 +2,56 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.15 — 18/12/2026
+
+**Multijoueur : la voile d'un parachute de secours n'est plus fermée par un message en retard.** Enfiler un deuxième
+parachute plié sous la voile ferme la première et ouvre la seconde, à une image d'écart : le jeu du parachutiste
+envoie au serveur « abort » (la 1re voile se ferme) puis « open » (la 2e s'ouvre). Si le réseau livre ces deux
+messages dans le désordre, le serveur de la 0.1.14 appliquait l'« abort » à la voile qui venait de s'ouvrir : il la
+fermait, cessait de protéger la copie du joueur, et les autres joueurs ne voyaient plus la voile de toute la descente,
+alors que le parachutiste descendait toujours dessous. Trouvé par le banc multijoueur hors jeu (150 + 150 ms de
+latence, graine 4), puis reproduit en jeu avec la 0.1.14 sur le banc de pz-modkit : voile fermée sur le serveur 1 s
+après son ouverture, invisible chez l'autre joueur pendant les 14 s de descente restantes. Le parachutiste, lui, se
+posait sans blessure. Le serveur ne ferme plus que la voile que le message nomme, comme il le faisait déjà pour les
+positions.
+
+**Le son d'ouverture d'un autre joueur ne se perd plus sur un réseau très lent.** Les autres joueurs entendaient
+l'ouverture au message « ouverture », ou aux deux premières positions s'il arrivait après elles. À 500 + 300 ms de
+latence (graine 7), le serveur avait ignoré les deux premières positions, arrivées avant « open », et la 3e passait
+devant l'ouverture : pas de son. Chaque état de voile relayé porte maintenant son âge sur le serveur ; une voile vue
+moins de 1,5 s après son ouverture fait entendre le son, une fois.
+
+Rien ne change en solo, ni dans le monde ou les parties en cours.
+
+- `KP_Server.lua` (`H.abort`) : un « abort » dont le numéro de voile (`q`) n'est pas celui de la voile en cours est
+  ignoré (« other canopy »), comme un « pos ». `relay` : champ `k`, âge de la voile en millisecondes.
+- `KP_View.lua` (`View.onCanopy`) : son d'ouverture si « o », ou si `k` ≤ `FRESH_MS` (1 500 ms) ; sans `k` (serveur
+  plus ancien), les deux premières positions, comme avant.
+- `KP_Core.lua` : `KP.VERSION` = 0.1.15 ; `mod.info`, `mod/workshop.txt` et les deux README suivent.
+- Banc multijoueur hors jeu (`tests/kp/scen_mp.lua`) : à l'étape (d), une position relayée avant l'ouverture et une
+  voile vue 8 s après la sienne ; à l'étape (j), l'« abort » de la 1re voile livré après l'ouverture de la 2e ; les
+  attentes fixes des étapes (b), (e), (f), (g), (h), (j) et (k) s'allongent avec la latence choisie (rien ne change
+  au réglage par défaut). Sans cela, le banc échouait à 300 + 200 ms et à 500 + 300 ms sans défaut du mod.
+  `tests/sim_mp.lua` : deux versions cassées de plus (22).
+
+**Tests** :
+
+- Hors jeu ✅ : `tests/sim_kp.lua`, tous les scénarios ; `tests/sim_mp.lua` aux latences 0 + 0, 40 + 40, 150 + 100,
+  150 + 150, 300 + 200, 300 + 300 et 500 + 300 ms, graines 1 à 11 (77 passages) ; `--selftest` : 22 versions cassées
+  sur 22 attrapées.
+- En jeu ✅ (18/12/2026, jeu 42.23.0, banc de pz-modkit, avec les quatre autres mods de la série Knox et Deadhide) :
+  - serveur dédié : témoin en 0.1.14 (défaut reproduit, voir plus haut) ; en 0.1.15, « abort from bob#0 ignored:
+    other canopy » au journal du serveur, la 2e voile gardée jusqu'au sol et vue par l'autre joueur jusqu'au sol,
+    chaque son entendu une fois, aucune blessure. Aussi : deux sauts en même temps (chacun voit et entend l'autre),
+    départ du jeu en plein vol puis retour (reposé au sol sans dégâts, voile « à replier »), repliage (refusé sans
+    Couture 2, fait avec), touche K avec l'ouverture automatique coupée (ouverte à 5 étages par seconde) ;
+  - partie hébergée : la même séquence pour l'hôte et pour l'invitée ✅ ; départ de l'invitée en plein vol et retour ✅ ;
+    repliage ✅ ;
+  - solo : parachute de secours ✅ ; touche K ✅ ; repliage ✅ ; saut de nuit ✅ (voile visible, éclairée comme la
+    nuit) ;
+  - aucune erreur Lua. Films : `Films/KnoxParachute/campagne_01` à `20` (hors des dépôts).
+  - ⏳ enjamber la rambarde du toit (touche Intéragir tenue) : à faire à la main.
+
 ## 0.1.14 — 12/12/2026
 
 **La version annoncée sur le Workshop suit celle du mod.** `mod/workshop.txt` annonçait encore la 0.1.12 après le

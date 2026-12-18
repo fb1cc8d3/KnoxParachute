@@ -34,6 +34,7 @@ local View = KP.View
 local Net = KP.Net
 
 local FORGET_MS = 3000          -- une voile sans nouvelles depuis 3 s est oubliée
+local FRESH_MS = 1500           -- vue pour la première fois moins de 1,5 s après son ouverture : son d'ouverture
 local PREDICT_S = 0.4           -- entre deux messages, la descente est prolongée 0,4 s au plus...
 local LEAD_S = 0.1              -- ... plus 0,1 s : le temps moyen du trajet joueur → serveur → nous
 local AHEAD_S = 0.35            -- cases créées aussi là où il sera dans 0,35 s
@@ -48,7 +49,7 @@ local function now() return getTimestampMs() end
 
 -- Un état de voile reçu du serveur : { i, n, on, o (vient de s'ouvrir), rs (voile reprise après un
 -- chargement), l (vient d'atterrir), x, y, z, u, w (vitesse), a, b (cap), g (étage du sol), v (vitesse de
--- descente), s (numéro du message) }.
+-- descente), s (numéro du message), k (âge de la voile sur le serveur, ms, depuis la 0.1.15) }.
 function View.onCanopy(args)
     local id, n = Net.num(args.i), Net.num(args.n)
     if id == nil or n == nil or id == KP.myId() then return end
@@ -66,8 +67,12 @@ function View.onCanopy(args)
         r = { n = n, openAt = now(), hx = 1, hy = 0 }
         View.remote[id] = r
         -- vient-elle de s'ouvrir ? Le message « ouverture » (o) peut arriver APRÈS les premières positions
-        -- (le réseau ne garde pas l'ordre) : les deux premières positions d'une voile neuve comptent aussi.
-        local fresh = args.o == true or (args.rs ~= true and (Net.num(args.s) or 99) <= 2)
+        -- (le réseau ne garde pas l'ordre) : une position d'une voile ouverte depuis moins de FRESH_MS sur le
+        -- serveur (k) compte aussi. Jusqu'à la 0.1.14, seules les deux premières positions comptaient : quand le
+        -- serveur avait ignoré celles arrivées avant l'« open », la 3e passait devant lui et le son se perdait
+        -- (banc hors jeu à 500 + 300 ms, graine 7). Sans k (serveur plus ancien) : les deux premières, comme avant.
+        local age = Net.num(args.k)
+        local fresh = args.o == true or (args.rs ~= true and ((age and age <= FRESH_MS) or (not age and (Net.num(args.s) or 99) <= 2)))
         KP.log(string.format("remote canopy #%d of player #%d seen at %.1f,%.1f z=%.2f%s", n, id, x, y, z, fresh and " (opening)" or ""))
         if fresh then KP.playAt("KP_Open", x, y, z) else r.openAt = now() - 1000 end
     end

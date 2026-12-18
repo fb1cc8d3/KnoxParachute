@@ -239,7 +239,9 @@ Le jeu ne sauvegarde pas la vitesse de chute : au chargement, la voile ouverte p
 Aucun fichier du jeu remplacé. Ajoutés : cinq nœuds d'animation (attente, déplacement, chute, et les sous-états des
 deux mains ; ils ne jouent que si `KP_Canopy` est vraie) ; un vêtement (`KP_ParachutePack`, l'aspect du sac ALICE) ;
 quatre listes de butin de l'armée complétées (voir [ou-trouver.md](ou-trouver.md)) ; trois sons synthétisés
-(`KP_Open`, `KP_Wind` en boucle, `KP_Land`), joués localement chez chaque joueur (`playSoundImpl`).
+(`KP_Open`, `KP_Wind` en boucle, `KP_Land`), joués localement chez chaque joueur (`playSoundImpl`). Chez les autres
+joueurs, `KP_Open` joue au message d'ouverture, ou à la première position reçue d'une voile ouverte depuis moins de
+1,5 s sur le serveur (champ `k`, 0.1.15), une seule fois par voile.
 
 ## Limites connues (détail)
 

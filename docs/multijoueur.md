@@ -32,8 +32,10 @@ l'air ») et l'après-midi en 0.1.10 (correction vérifiée) ; voir [État](#ét
 
 Le jeu du parachutiste prévient le serveur (`KP.toServer`, `KP_Net.lua`) : `open` à l'ouverture, `pos` toutes les
 200 ms (5 par seconde) pendant la descente, `land` à l'atterrissage (renvoyé au plus toutes les 3 s si l'objet ne
-change pas), `abort` quand la voile se ferme en l'air. Le serveur relaie l'état des voiles (`canopy`) aux joueurs à
-moins de 120 cases. En solo, ces « messages » sont des appels directs (le jeu ne déclenche jamais `OnServerCommand`
+change pas), `abort` quand la voile se ferme en l'air. Chaque message nomme sa voile (`q`) : depuis la 0.1.15, le serveur ignore un
+`abort` d'une voile déjà remplacée (un parachute de secours ouvert juste après, messages arrivés dans le désordre). Le serveur relaie l'état des voiles (`canopy`) aux joueurs à
+moins de 120 cases, avec l'âge de la voile (`k`, 0.1.15) : le son d'ouverture joue chez eux même si une position
+arrive avant le message d'ouverture. En solo, ces « messages » sont des appels directs (le jeu ne déclenche jamais `OnServerCommand`
 en solo). `KP_Server.lua` commence par `if isClient() then return end` : il ne tourne que sur le serveur (et en solo).
 
 ## Pour l'administrateur
@@ -56,7 +58,7 @@ bien éclairée de jour et de nuit, sons entendus une fois.
 ## État
 
 - Banc hors jeu ✅ : depuis la 0.1.2 (2026-11-29), serveur + parachutiste + témoin + un 3e joueur à la tour, graines 1
-  à 11, latence 0 à 300 ms + 300 ms. Chiffres et versions cassées attrapées : [essais.md](essais.md).
+  à 11, latence 0 à 300 ms + 300 ms ; depuis la 0.1.15, jusqu'à 500 ms + 300 ms. Chiffres et versions cassées attrapées : [essais.md](essais.md).
   Depuis la 0.1.10, le banc reproduit aussi la copie figée vue en jeu, et vérifie que le témoin dessine le corps.
 - En jeu : premier essai à plusieurs le 05/12/2026 au matin, en local (serveur dédié et deux jeux sur un Mac, mod
   en 0.1.9) : ❌ chez l'observateur, suspentes vides (pas de corps sous la voile) et pas de glissade pendant la
@@ -65,3 +67,7 @@ bien éclairée de jour et de nuit, sons entendus une fois.
   l'air, elle se pose au point du sauteur puis ne bouge plus ; pose et voile vues ; aucune erreur Lua. Corps sous la
   voile : ✅ par le journal (déduit de la case courante), puis ✅ sur une image le soir (ses jambes sous la voile,
   pendant la descente, vues par l'autre joueur). Détail : CHANGELOG 0.1.10 et [essais.md](essais.md). Les autres essais en jeu sont en solo (CHANGELOG, 0.1.2, 0.1.4 et 0.1.8).
+- Banc de pz-modkit, 18/12/2026 (serveur dédié, partie hébergée, solo) : ❌ en 0.1.14, la voile d'un parachute de
+  secours fermée par le serveur sur un « abort » en retard (corrigé en 0.1.15) ; ✅ en 0.1.15 : parachute de secours,
+  deux sauts en même temps, départ du jeu en plein vol et retour, repliage, touche K, chez l'hôte comme chez
+  l'invitée. Détail : CHANGELOG 0.1.15 et [essais.md](essais.md).

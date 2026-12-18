@@ -20,10 +20,11 @@ Lua 5.5 (`/opt/homebrew/bin/lua`), jeu imité d'après le code du jeu 42.22.2.
   méthodes du jeu vérifiées dans Umbrella 42.22.
 - **Multijoueur** (`tests/sim_mp.lua`, scénarios dans `tests/kp/scen_mp.lua`) : 13 étapes — serveur + parachutiste
   + témoin + un 3e joueur à la tour, dans des environnements Lua séparés ; graines 1 à 11, latence 0 + 0, 150 + 100
-  et 300 + 300 ms. Objet changé partout, témoin qui voit le parachutiste en l'air (hauteur et place, corps dessiné,
+  et 300 + 300 ms, et depuis la 0.1.15 jusqu'à 500 + 300 ms (les attentes du banc s'allongent avec la latence). Objet changé partout, témoin qui voit le parachutiste en l'air (hauteur et place, corps dessiné,
   pose, voile éclairée par un vrai sol du dehors), aucun dégât sur le serveur (vitesse de chute de sa copie ≤ 0,08
   étage/s), sons une fois chacun, messages forgés ignorés, mort et reconnexion en l'air, K à 12 étages/s acceptée,
-  refus une seule fois, 11 s sans `pos` contre une façade. Depuis la 0.1.10, le jeu imité fige chez le témoin la
+  refus une seule fois, 11 s sans `pos` contre une façade ; depuis la 0.1.15, messages livrés exprès dans le désordre
+  (« abort » d'une voile déjà remplacée, position relayée avant l'ouverture). Depuis la 0.1.10, le jeu imité fige chez le témoin la
   copie d'un joueur à un étage ou plus au-dessus du premier sol plein sous elle (x, y et case, comme à l'essai local
   du 05/12/2026) : le mod doit la tenir lui-même.
 - **Contrôles communs** : depuis la 0.1.4, « personnage dessiné » (sa case à son étage à chaque image sous la voile ;
@@ -40,7 +41,7 @@ Lua 5.5 (`/opt/homebrew/bin/lua`), jeu imité d'après le code du jeu 42.22.2.
 
 `lua tests/sim_mp.lua … --selftest` rejoue le banc multijoueur avec des versions cassées du mod (chaque correction
 retirée seule) : chacune doit être attrapée. 6 en 0.1.0, 14 en 0.1.1, 16 en 0.1.2, 18 en 0.1.5 (selon le
-CHANGELOG), 20 en 0.1.10. La 0.1.9 a été vérifiée par une mutation faite à la main (`KP.fillBelow` qui ne fait rien :
+CHANGELOG), 20 en 0.1.10, 22 en 0.1.15. La 0.1.9 a été vérifiée par une mutation faite à la main (`KP.fillBelow` qui ne fait rien :
 attrapée par les deux bancs).
 
 **Relancé le 2026-12-04 sur la 0.1.9** (Lua 5.5.1) : bancs solo (25 scénarios) et multijoueur (13 étapes) OK ;
@@ -67,6 +68,16 @@ attrapée par les deux bancs).
 - la version cassée « les autres joueurs ne tiennent pas la hauteur du parachutiste » retire `setZ` et `setLastZ`
   séparément (dans `KP_View.lua`, `setLastX` et `setLastY` les séparent maintenant) : attrapée (106 images / 159).
 
+**Relancé le 2026-12-18 sur la 0.1.15** (Lua 5.5) : banc solo OK ; banc multijoueur OK aux latences 0 + 0, 40 + 40,
+150 + 100, 150 + 150, 300 + 200, 300 + 300 et 500 + 300 ms, graines 1 à 11 (77 passages) ; `--selftest` : **22
+versions cassées sur 22 attrapées**. Avant ce jour, le banc échouait à 150 + 150 ms (graine 4 : la 2e voile de C
+fermée par l'« abort » en retard de la 1re, un vrai défaut, corrigé en 0.1.15), à 300 + 200 ms (graines 1, 2, 3 et 5)
+et à 500 + 300 ms : là, c'était le banc lui-même, qui attendait 600 ms fixes après l'ouverture alors que l'ouverture
+fait deux trajets (A → serveur → B) d'au plus 500 ms chacun. Changements dans `tests/` : `lag`, l'aller-retour en plus
+du réglage par défaut, allonge les attentes qui guettent une livraison (0 par défaut) ; l'étape (k) suit la position
+de C une fois contre la façade ; deux versions cassées de plus, « abort » appliqué quel que soit le numéro de voile
+(attrapée à l'étape j) et son d'ouverture limité aux deux premières positions (attrapée à l'étape d).
+
 ## Essais en jeu
 
 Lancer le jeu avec `-debug` : les lignes `[KnoxParachute]` de `~/Zomboid/console.txt` décrivent chaque ouverture, la
@@ -81,6 +92,7 @@ la version chargée. À lire après un essai : `~/Zomboid/console.txt` ; une vid
 | 3e | 0.1.8, 2026-12-04 (soir), solo, `-debug`, deux séances avec Knox Visitor | journal | CHANGELOG 0.1.8 |
 | 4e | 0.1.9, 2026-12-05, multijoueur local : serveur dédié et deux jeux sur un Mac | un joueur saute, l'autre regarde | ❌ chez l'observateur : suspentes vides, pas de glissade, puis glissade d'environ 4,5 cases au sol ; corrigé en 0.1.10 (CHANGELOG 0.1.10) |
 | 5e | 0.1.10, 2026-12-05 (après-midi), multijoueur local, même installation | J1 saute de z = 8, J2 regarde à 9 cases ; relevé de la copie de J1 chez J2 toutes les 250 ms | ✅ la copie glisse (environ 0,8 case/s), sa case suit son étage en l'air, posée au point du sauteur, plus de glissade au sol, aucune erreur Lua ; corps : ✅ par le journal, ⏳ sur une image (CHANGELOG 0.1.10) |
+| 7e | 0.1.14 puis 0.1.15, 2026-12-18, banc de pz-modkit (serveur dédié, partie hébergée, solo ; jeu 42.23.0), avec les quatre autres mods de la série Knox et Deadhide ; chaque essai filmé (`Films/KnoxParachute/campagne_01` à `20`) | sauts dans le vide à l'étage 25, à l'ouest du parking (le joueur tenu 1,5 s en l'air, le temps que la copie du serveur ait sa position) ; 2e parachute enfilé sous la voile puis « abort » de la 1re envoyé en retard ; deux sauts en même temps ; départ du jeu en plein vol ; repliage ; touche K ; saut de nuit ; chutes de contrôle sans parachute | 0.1.14 : ❌ la 2e voile fermée par le serveur, invisible chez l'autre joueur (corrigé en 0.1.15). 0.1.15 : ✅ tout, dans les trois modes, aucune erreur Lua (CHANGELOG 0.1.15). Voile refusée par le serveur ou parachute retiré en l'air : chute normale du jeu, mortelle depuis l'étage 25 (2 fois) ; une fois, posé sans blessure : la chance du jeu (une chute mortelle a 1 chance sur 80 − Agilité d'être réduite à 5 %, recherche 01 § 1.3) |
 | 6e | 0.1.10, 2026-12-05 (soir), multijoueur local, même installation, puis J1 sans `-debug` | sauts de z = 7 au camp, en regardant vers le bas de l'écran puis en tenant la touche « haut » ; debout sur un toit de Louisville à z = 9, sans parachute ; relevé des cases (vues, lumière) | ✅ plus de carrés noirs (0.1.9), parachutiste dessiné du début à la fin (0.1.4), pilotage à la touche « haut » sans le mode debug, corps sous la voile vu chez l'autre joueur sur une image (ses jambes, pendant la descente) ; le noir derrière le parachutiste est le champ de vision du jeu ([technique.md](technique.md#rester-visible)) |
 
 ### Reste à voir en jeu
@@ -89,9 +101,10 @@ la version chargée. À lire après un essai : `~/Zomboid/console.txt` ; une vid
 - Pilotage contre une façade, au-dessus d'une clôture et d'une maison plus basse ; aucun recul ni
   saccade (le jeu ne doit pas annuler le `setX`).
 - Enjamber la rambarde du toit du parking (tenir Intéragir) ; essayer d'avancer dans le vide ailleurs ; fenêtre d'étage.
-- K gardée enfoncée en tombant (option « Ouverture automatique » décochée) ; K au sol : aucun message.
-- Repliage (geste « remballer ») ; pose avec une lampe ou un sac en main ; saut de nuit ; option 3D coupée (2D) ;
-  sauvegarde en l'air.
+- K gardée enfoncée en tombant (option « Ouverture automatique » décochée) ; K au sol : aucun message. (K une fois en
+  tombant : vu le 18/12/2026.)
+- Geste « remballer » du repliage (le repliage lui-même : vu le 18/12/2026) ; pose avec une lampe ou un sac en main ;
+  option 3D coupée (2D) ; sauvegarde en l'air. (Saut de nuit : vu le 18/12/2026.)
 - Textes vouvoyés (infobulles, message d'atterrissage, touche dans Options > Mods) ; langues ES, PTBR, RU, CN ; chinois
   (caractères absents de la police du jeu).
 - Le parachute porté a toujours l'aspect du sac ALICE (personnage et au sol), sans erreur de vêtement au chargement ; un

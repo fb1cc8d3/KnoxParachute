@@ -11,7 +11,7 @@ Un parachute à porter sur le dos : vous sautez du toit d'un immeuble, la voile 
 touches de déplacement et vous vous posez sans une égratignure. On le trouve, rarement, dans le matériel de l'armée,
 ou on le coud avec un sac à dos et quelques objets du jeu.
 
-Version **0.1.14** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `KnoxParachute` · Workshop : [3851407334](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334)
+Version **0.1.15** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `KnoxParachute` · Workshop : [3851407334](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334)
 
 <!-- in-game animation: coming -->
 
@@ -168,10 +168,13 @@ message ; chaque joueur dessine les voiles lui-même.
 - Serveur : `Mods=KnoxParachute` (et `WorkshopItems=3851407334`).
 - Administrateur : rien à régler. L'anti-triche de vitesse du jeu n'est pas touché (2,5 cases/s au plus, contre 20).
   Conseil : ajoutez `-KnoxParachute.pos` à `ClientCommandFilter` pour ne pas remplir le journal des commandes.
-- État : vérifié par un banc d'essai multijoueur hors jeu (un serveur et trois joueurs, jusqu'à 300 ms de latence et
-  autant d'à-coups). Premier essai multijoueur réel le 05/12/2026 (serveur dédié local et deux jeux sur un Mac) : les
+- État : vérifié par un banc d'essai multijoueur hors jeu (un serveur et trois joueurs, jusqu'à 500 ms de latence et
+  300 ms d'à-coups). Premier essai multijoueur réel le 05/12/2026 (serveur dédié local et deux jeux sur un Mac) : les
   autres joueurs ne voyaient ni le corps du parachutiste sous la voile, ni sa glissade. Corrigé en 0.1.10 et revu en
   jeu le jour même : chez l'autre joueur, le parachutiste glisse jusqu'en bas et se pose au même point.
+  Réessayé le 18/12/2026 (dédié, hébergé, solo) : deux sauts ensemble, départ du jeu en l'air, parachute de secours,
+  repliage. La 0.1.15 corrige une voile de secours que le serveur fermait parfois trop tôt : les autres ne la voyaient
+  plus.
 
 Qui fait quoi, comment tester à plusieurs : [docs/multijoueur.md](docs/multijoueur.md).
 
@@ -227,9 +230,9 @@ Tout le détail, avec le code du jeu vérifié pour chaque point : [docs/techniq
   n'avez jamais vues (son champ de vision ; c'est pareil sur un toit très haut). Dirigez la voile vers le haut de
   l'écran : le sol apparaît. Vu en jeu le 05/12/2026 ; ce n'est pas l'ancien défaut des carrés noirs, corrigé en 0.1.9.
 - **Essais en jeu** : en solo (saut du parking, ouverture, descente, pilotage, atterrissage sur un toit et dans la
-  rue, aspect de la voile, pose), et un essai multijoueur local (voir [Multijoueur](#multijoueur)). Pas encore vus en
-  jeu : le repliage, la rambarde enjambée, l'ouverture à la touche K, un saut de nuit, et des corrections plus
-  anciennes, qui passent les bancs d'essai hors jeu. Vus en jeu le 05/12/2026 : le parachutiste dessiné jusqu'en bas
+  rue, aspect de la voile, pose), et des essais multijoueur locaux (voir [Multijoueur](#multijoueur)). Vus le
+  18/12/2026 : repliage, touche K, saut de nuit. Pas encore vus en jeu : la rambarde enjambée, et des corrections plus
+  anciennes, vérifiées par les bancs hors jeu. Vus en jeu le 05/12/2026 : le parachutiste dessiné jusqu'en bas
   (0.1.4) et plus de carrés noirs sur le sol (0.1.9). Détail : [docs/essais.md](docs/essais.md).
 
 ## Langues

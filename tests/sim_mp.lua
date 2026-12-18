@@ -135,6 +135,14 @@ local MUTATIONS = {
     { "copie distante : case pas recalculée (suspentes vides)",
       { ["client/KnoxParachute/KP_View.lua"] = { { "                p:setCurrentSquareFromPosition()", "                --" } } },
       "A dessiné (sa case à son étage)" },
+    -- 0.1.15 (banc hors jeu à 150 + 150 ms, graine 4) : « abort » d'une voile déjà remplacée
+    { "serveur : « abort » appliqué à la voile en cours, quel que soit son numéro (jusqu'à la 0.1.14)",
+      { ["server/KnoxParachute/KP_Server.lua"] = { { '    if Net.num(args.q) ~= c.q then return ignore(player, "abort", "other canopy") end\n', "" } } },
+      "en retard de la 1re voile" },
+    -- 0.1.15 (banc hors jeu à 500 + 300 ms, graine 7) : son d'ouverture perdu chez les autres
+    { "autres joueurs : son d'ouverture seulement pour les deux premières positions (jusqu'à la 0.1.14)",
+      { ["client/KnoxParachute/KP_View.lua"] = { { "((age and age <= FRESH_MS) or (not age and (Net.num(args.s) or 99) <= 2))", "(Net.num(args.s) or 99) <= 2" } } },
+      "position relayée avant l'ouverture" },
 }
 
 if opts.selftest then
