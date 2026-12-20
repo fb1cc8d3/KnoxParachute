@@ -50,7 +50,9 @@ Rien ne change en solo, ni dans le monde ou les parties en cours.
   - solo : parachute de secours ✅ ; touche K ✅ ; repliage ✅ ; saut de nuit ✅ (voile visible, éclairée comme la
     nuit) ;
   - aucune erreur Lua. Films : `Films/KnoxParachute/campagne_01` à `20` (hors des dépôts).
-  - ⏳ enjamber la rambarde du toit (touche Intéragir tenue) : à faire à la main.
+  - enjamber la rambarde du toit en tenant Intéragir ✅ (20/12/2026, serveur dédié, fait à la main, filmé) : le
+    personnage enjambe (`ClimbOverFenceState`), la voile s'ouvre seule à z ≈ 8,5, descente en 6 à 7 s, atterrissage
+    à 100 % de santé sans blessure, parachute usé dans l'inventaire, aucune erreur Lua ; deux sauts.
 
 ## 0.1.14 — 12/12/2026
 

@@ -100,7 +100,8 @@ la version chargée. À lire après un essai : `~/Zomboid/console.txt` ; une vid
 - Le personnage visible du début à la fin d'un saut vers la rue (0.1.4 ; vu au-dessus de la forêt le 05/12/2026).
 - Pilotage contre une façade, au-dessus d'une clôture et d'une maison plus basse ; aucun recul ni
   saccade (le jeu ne doit pas annuler le `setX`).
-- Enjamber la rambarde du toit du parking (tenir Intéragir) ; essayer d'avancer dans le vide ailleurs ; fenêtre d'étage.
+- Avancer dans le vide ailleurs ; fenêtre d'étage. (Enjamber la rambarde du toit du parking en tenant Intéragir : vu le
+  20/12/2026, serveur dédié, voile ouverte seule, atterrissage sans blessure.)
 - K gardée enfoncée en tombant (option « Ouverture automatique » décochée) ; K au sol : aucun message. (K une fois en
   tombant : vu le 18/12/2026.)
 - Geste « remballer » du repliage (le repliage lui-même : vu le 18/12/2026) ; pose avec une lampe ou un sac en main ;
