@@ -2,6 +2,16 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.19 — 28/12/2026
+
+- Enfiler le parachute s'entend maintenant comme enfiler un grand sac à dos du jeu.
+
+### Technique
+- `EquipSound = EquipBackpackLarge` sur `Parachute`.
+
+### Tests en jeu
+- 42.23.0, solo, serveur dédié à deux et partie hébergée, sans erreur Lua du mod : [docs/essais.md](docs/essais.md).
+
 ## 0.1.18 — 28/12/2026
 
 - **Les sons du mod suivent enfin le réglage *Volume des sons* du jeu.** Ils l'ignoraient : à 2 sur 10, ils arrivaient à

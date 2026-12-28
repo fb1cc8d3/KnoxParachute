@@ -23,6 +23,7 @@
     Poids : 6 (porté : x 0,3 = 1,8, defines.lua EquippedOrWornEncumbranceMultiplier) ; en vrac : 7.
     AttachmentReplacement = Bag (0.1.17), comme les sacs à dos du jeu : une arme rangée dans le dos se pose par-dessus le
     sac (ISHotbarAttachDefinition), au lieu de le traverser.
+    EquipSound (0.1.19) : le bruit d'un grand sac du jeu quand on l'enfile (ISWearClothing:update, après 70 % du geste).
     Icônes : media/textures/Item_KP_*.png (make_assets.py).
 */
 module KnoxParachute
@@ -36,6 +37,7 @@ module KnoxParachute
         Weight = 6.0,
         Icon = KP_Parachute,
         BodyLocation = base:back,
+        EquipSound = EquipBackpackLarge,
         AttachmentReplacement = Bag,
         BloodLocation = Bag,
         CanHaveHoles = false,
