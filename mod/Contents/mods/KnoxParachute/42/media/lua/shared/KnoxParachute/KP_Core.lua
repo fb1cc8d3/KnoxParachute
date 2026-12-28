@@ -19,7 +19,7 @@ require "KnoxParachute/KP_CanopyData"
 KnoxParachute = KnoxParachute or {}
 local KP = KnoxParachute
 
-KP.VERSION = "0.1.17"
+KP.VERSION = "0.1.18"
 KP.NET = "KnoxParachute"        -- nom de « module » de nos messages réseau
 KP.MODDATA = "KnoxParachute"
 

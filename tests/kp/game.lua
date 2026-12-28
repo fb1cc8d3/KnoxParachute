@@ -414,6 +414,7 @@ end
 function Core.m:isOption3DGroundItem() return self._proc.opt3D end
 function Core.m:getScreenWidth() return 1920 end
 function Core.m:getScreenHeight() return 1080 end
+function Core.m:getOptionSoundVolume() return 8 end
 
 local GameTime = Strict.class("GameTime")
 function GameTime.m:getTimeDelta() return self._proc.frameDt end
@@ -895,6 +896,9 @@ function Game.install(proc)
     g.getCell = function() return proc.cell end
     g.getWorld = function() return World.new({ _proc = proc }) end
     g.getCore = function() return Core.new({ _proc = proc }) end
+    -- volume par son (0.1.18) : aucun son dans ce banc, voir test_volume.lua
+    g.GameSounds = { getCategories = function() return { size = function() return 0 end } end }
+    g.SystemDisabler = { getEnableAdvancedSoundOptions = function() return true end }
     g.triggerEvent = function(name, ...) proc:fire(name, ...) end
     g.ModData = Strict.static("ModData", {
         getOrCreate = function(tag) proc.modData[tag] = proc.modData[tag] or {}; return proc.modData[tag] end,

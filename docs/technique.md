@@ -246,6 +246,10 @@ quatre listes de butin de l'armée complétées (voir [ou-trouver.md](ou-trouver
 joueurs, `KP_Open` joue au message d'ouverture, ou à la première position reçue d'une voile ouverte depuis moins de
 1,5 s sur le serveur (champ `k`, 0.1.15), une seule fois par voile.
 
+Fonctions du jeu enveloppées (0.1.16), qui rendent la main au jeu hors du vol : `ISUnequipAction.complete`,
+`forceDropHeavyItems` et `Actions.addOrDropItem` (`KP_Server.lua`), `ISInventoryPaneContextMenu.dropItem` (`KP_Client.lua`) : un
+objet lourd lâché en l'air tombe au sol au lieu de rester suspendu.
+
 ## Limites connues (détail)
 
 - **Manette** : ni pilotage ni touche d'ouverture (il reste l'ouverture automatique) ; la voile descend et glisse

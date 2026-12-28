@@ -2,6 +2,24 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.18 — 28/12/2026
+
+- **Les sons du mod suivent enfin le réglage *Volume des sons* du jeu.** Ils l'ignoraient : à 2 sur 10, ils arrivaient à
+  pleine force, et même à 0 on les entendait. C'est un défaut du jeu, qui touche les sons de tous les mods. Ils se taisent
+  maintenant à 0, et baissent avec le reste. À 8 sur 10, ils sont donc un peu moins forts qu'avant.
+- **En chinois, plusieurs phrases disaient le contraire** : la police chinoise du jeu n'a pas le caractère « 没 » (« pas ») et ne
+  dessine rien à sa place. « Le parachute ne s'est pas ouvert » se lisait presque « s'est ouvert ». Ces textes emploient maintenant des mots qu'elle sait écrire.
+
+### Technique
+- Volume : `lua/client/KnoxParachute/KP_Volume.lua`. Le jeu joue un fichier `.wav` dans un groupe à part
+  (`FMODManager.channelGroupInGameNonBankSounds`), dont il ne règle jamais le volume. On recopie le réglage dans le volume par son
+  du jeu (`GameSound:setUserVolume`), qui ne compte que si `SystemDisabler.setEnableAdvancedSoundOptions(true)`. Le jeu
+  remet cette option à faux en quittant la partie : son bouton *Advanced* ne doit pas apparaître dans les options (lu dans le code).
+- Nouvel essai hors jeu `tests/test_volume.lua` : 3 sons, 5 mutations sur 5.
+
+### Tests en jeu
+- 42.23.0, solo, serveur dédié à deux et partie hébergée, sans erreur Lua du mod : [docs/essais.md](docs/essais.md).
+
 ## 0.1.17 — 28/12/2026
 
 **Mort sous la voile au milieu d'un grand fleuve** : le corps n'était ramené sur la berge qu'à moins de 8 cases ; plus loin, il

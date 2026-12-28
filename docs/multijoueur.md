@@ -23,7 +23,7 @@ l'air ») et l'après-midi en 0.1.10 (correction vérifiée) ; voir [État](#ét
 | Voile, pose bras tendus, sons | chaque joueur | ✅ (banc) chacun les fait lui-même d'après l'état relayé par le serveur (variables de la pose `KP_Canopy` et `KP_CanopyGrip` posées sur la copie du parachutiste ; voile qui retombe éclairée par le toit où il s'est posé) ; sons locaux (`playSoundImpl`), jamais en double |
 | Reconnexion en l'air | le jeu du joueur + le serveur | ✅ (banc) reposé au sol à la verticale, sans dégâts (« Reposé au sol en douceur ») ; la voile devient « à replier » |
 | Messages forgés | le serveur | ✅ (banc) vérifiés (objet porté sur le serveur, distance, cadence, voile du bon joueur) |
-| Ouverture après une longue chute libre | le serveur | ✅ (banc) sa copie du joueur est en retard et à l'étage entier : il refuse une voile annoncée au-dessus d'elle (1,5 étage de marge), mais accepte en dessous autant que la chute a pu parcourir pendant ce retard (3 étages + 0,6 s de chute) |
+| Ouverture après une longue chute libre | le serveur | ✅ (banc) sa copie du joueur est en retard et à l'étage entier : il refuse une voile annoncée au-dessus d'elle (2,5 étages de marge), mais accepte en dessous autant que la chute a pu parcourir pendant ce retard (3 étages + 0,6 s de chute) |
 | Ouverture refusée par le serveur | le jeu du parachutiste | ✅ (banc) la voile se ferme une fois (« Le parachute ne s'est pas ouvert ») ; plus d'ouverture automatique avant le sol, touche K de nouveau après 3 s |
 | Jeu du parachutiste figé (plus de nouvelles 10 s) | le serveur | ✅ (banc) la voile n'est plus montrée aux autres, mais la copie reste protégée jusqu'à la fin de la plus longue descente possible (32 étages à la vitesse la plus lente, + 25 % = 160 s) et la voile reprend dès que le joueur redonne des nouvelles |
 | Butin (parachute dans les meubles) | le **serveur** | `KP_Loot.lua` est dans `server/` ; l'option « Multiplicateur de butin du parachute » est relue après le chargement des options de la sauvegarde |
@@ -40,7 +40,7 @@ en solo). `KP_Server.lua` commence par `if isClient() then return end` : il ne t
 
 ## Pour l'administrateur
 
-- Serveur : `Mods=KnoxParachute` (et `WorkshopItems=` une fois le mod publié sur le Workshop).
+- Serveur : `Mods=KnoxParachute` et `WorkshopItems=3851407334`.
 - Rien à régler. L'anti-triche de vitesse du jeu (20 cases/s à l'horizontale) n'est pas touché (2,5 cases/s au plus).
 - Conseil : ajouter `-KnoxParachute.pos` à `ClientCommandFilter` (5 messages de position par seconde pendant une
   descente) pour ne pas remplir le journal des commandes.
