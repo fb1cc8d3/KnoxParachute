@@ -21,7 +21,8 @@ par le jeu lui-même.
 
 - Ce sont trois objets parce que le jeu n'envoie aux autres joueurs que le **type** d'un objet porté, pas ses données
   de mod. Ils sont échangés comme le jeu change un vêtement de forme (`ISClothingExtraAction:complete` : retirer,
-  ajouter, porter, `sendClothing`, `syncVisuals`) ; en multijoueur, seulement sur le serveur (`KP.swapWorn`,
+  ajouter, porter, `sendClothing`, `syncVisuals`), en gardant l'état, le favori, les données de mod, le sang, la saleté
+  et l'humidité comme `createItemNew` (0.1.16) ; en multijoueur, seulement sur le serveur (`KP.swapWorn`,
   `KP_Core.lua`).
 - Le parachute plié et la voile ouverte sont des **vêtements** (`base:clothing`, emplacement `base:back`), pas des
   sacs : rien à vider quand ils changent d'état. Poids 6 (porté : × 0,3 = 1,8, `EquippedOrWornEncumbranceMultiplier`) ;
@@ -91,7 +92,8 @@ Quand les pieds sont à moins d'une fois et demie la descente de la prochaine im
   si son propre test refuse le pas, il ramène le personnage à cette position-là.
 - Les déplacements normaux sont coupés par `setBlockMovement(true)` (vérifié : `IsoPlayer.updateMovementFromInput`
   sort tout de suite ; méthode éprouvée en jeu par Dragon Bloodline 0.2.2). Pendant la descente, le personnage ne
-  peut ni marcher, ni courir, ni attaquer.
+  peut ni marcher, ni courir, ni attaquer. La visée en cours est lâchée à l'ouverture (0.1.16) : le jeu ne lit plus la touche
+  ensuite, elle resterait figée.
 - ✅ Vu en jeu (0.1.1, 2026-11-29 : 2,5 cases/s, 7 cases jusqu'au toit d'un immeuble plus bas ; 0.1.3 : glissade
   vers la rue) ; ⏳ pas encore contre une façade, ni sans le mode debug.
 

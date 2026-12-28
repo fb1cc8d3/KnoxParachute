@@ -160,6 +160,33 @@ SC[#SC + 1] = { "a", "saut du toit du parking (z = 9) à 60 images/s : ouverture
         openAt - leftAt, dur, vz, maxV, maxImpact))
 end }
 
+SC[#SC + 1] = { "a2", "favori, état, sang, saleté, humidité et données de mod gardés à l'ouverture et à l'atterrissage (0.1.16)", function(o)
+    for _, fav in ipairs({ true, false }) do
+        local H, proc, lp = newSP(o)
+        local it = lp._worn[BACK]
+        it:setFavorite(fav)
+        it:setCondition(7)
+        it:setWetness(35)
+        it._visual._blood, it._visual._dirt = 0.5, 0.25
+        it:getModData().note = "x"
+        lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
+        H:check(H:runUntil(function() return back(lp) == OPEN end, 5), "voile jamais ouverte", H:context())
+        local op = lp._worn[BACK]
+        H:check(op:isFavorite() == fav, "voile ouverte : favori " .. tostring(op:isFavorite()) .. " (attendu " .. tostring(fav) .. ")")
+        H:check(op:getCondition() == 7 and op:getModData().note == "x", "voile ouverte : état ou données de mod perdus")
+        H:check(op:getWetness() == 35 and op._blood == 0.5 and op._dirt == 0.25, string.format(
+            "voile ouverte : humidité %s, sang %s, saleté %s", tostring(op:getWetness()), tostring(op._blood), tostring(op._dirt)))
+        local used
+        H:check(H:runUntil(function()
+            for _, x in ipairs(lp._inv._items) do if x._ft == USED then used = x end end
+            return used ~= nil
+        end, 25), "pas de voile en vrac après l'atterrissage", H:context())
+        H:check(used:isFavorite() == fav, "voile en vrac : favori " .. tostring(used:isFavorite()) .. " (attendu " .. tostring(fav) .. ")")
+        H:check(used:getCondition() == 7 and used:getModData().note == "x", "voile en vrac : état ou données de mod perdus")
+        H:check(#H.violations == 0, "appels interdits : " .. U.dump(H.violations))
+    end
+end }
+
 SC[#SC + 1] = { "b", "atterrissage sans dégâts quelle que soit la cadence d'images (10 à 60 images/s, et 7)", function(o)
     local parts = {}
     for _, fps in ipairs({ 7, 10, 15, 20, 30, 45, 60 }) do
@@ -366,11 +393,23 @@ SC[#SC + 1] = { "g", "mort en l'air : la voile se ferme sans erreur", function(o
     lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
     H:check(H:runUntil(function() return lp._vars.KP_Canopy == true and lp._z < 6 end, 10), "pas d'ouverture")
     lp._dead = true
-    proc:fire("OnPlayerDeath", lp)
+    H:run(0.1)
+    -- le corps naît là où est le mort, qui ne tombe plus (0.1.16) : il doit être au sol avant
+    H:check(lp._z < 0.01 and not lp._bFalling, "mort sous la voile : le corps reste en l'air, z = " .. tostring(lp._z))
     H:run(2)
     H:check(lp._vars.KP_Canopy == false, "pose sous la voile pas retirée")
     H:check(Game.loopsPlaying(proc, "KP_Wind") == 0, "le vent joue encore")
     H:check(#proc.frame.calls3D == 0, "la voile est encore dessinée après la mort")
+end }
+
+SC[#SC + 1] = { "g1", "mort en l'air au-dessus de l'eau : le corps est posé sur la berge", function(o)
+    local H, proc, lp = newSP(o)
+    lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true and lp._z < 6 end, 10), "pas d'ouverture")
+    lp._x, lp._y = 12703.5, 1975.5                           -- le bassin du banc : 12700 à 12709
+    lp._dead = true
+    H:run(0.1)
+    H:check(lp._z < 0.01 and lp._x < 12700 and lp._x > 12690, "corps dans l'eau ou en l'air : " .. lp._x .. " z " .. lp._z)
 end }
 
 SC[#SC + 1] = { "g2", "parachute retiré du dos en plein vol : la voile disparaît, chute normale du jeu", function(o)
@@ -426,6 +465,140 @@ SC[#SC + 1] = { "h", "sauvegarde et rechargement en l'air : la voile se rouvre, 
     H2:check(#lp2._damage == 0, "dégâts de chute après le rechargement")
     H2:check(back(lp2) == nil and has(Game.invTypes(lp2), USED), "objet pas changé après l'atterrissage")
     print(string.format("   | rechargé à z = %.2f, posé %.1f s plus tard", spec.z, landAt / 1000))
+end }
+
+SC[#SC + 1] = { "h2", "voile ouverte enfilée sans tomber (à pied, en voiture, tenu en l'air par un autre mod) : à replier, une fois (0.1.16)", function(o)
+    for _, how in ipairs({ "à pied", "en voiture", "tenu en l'air" }) do
+        local H, proc, lp = newSP(o, { x = 12600.5, y = 1975.5, z = 0, worn = { [BACK] = PACKED } })
+        H:run(1)
+        if how == "en voiture" then lp._vehicle = {} end
+        if how == "tenu en l'air" then                       -- comme un cavalier : reposé à chaque image, sans vitesse
+            rawset(lp, "getZ", function() return 5 end)
+            rawset(lp, "getHeightAboveFloor", function() return 5 end)
+            rawset(lp, "getLastFallSpeed", function() return 0 end)
+        end
+        lp._worn[BACK]._ft = OPEN
+        local before = #proc.halos
+        H:run(5)
+        local texts = {}
+        for i = before + 1, #proc.halos do texts[#texts + 1] = proc.halos[i].text end
+        H:check(back(lp) ~= OPEN and has(Game.invTypes(lp), USED), how .. " : la voile est restée ouverte", H:context())
+        H:check(#texts <= 1 and not table.concat(texts):find("Refused"), how .. " : " .. table.concat(texts, ", "))
+        H:check(not lp._vars.KP_Canopy, how .. " : voile rouverte")
+    end
+end }
+
+SC[#SC + 1] = { "h3", "voile ouverte retirée puis remise en pleine chute : elle se rouvre", function(o)
+    local H, proc, lp = newSP(o, { x = 12563.5, y = 1948.5, z = 26, worn = { [BACK] = PACKED } })
+    lp._walk = { x = 12563.5, y = 1943.5, speed = 3 }
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true and lp._z < 20 and back(lp) == OPEN end, 10), "pas d'ouverture", H:context())
+    local canopy = lp._worn[BACK]
+    lp._worn[BACK] = nil
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == false end, 3), "voile pas fermée")
+    H:run(0.3)
+    lp._worn[BACK] = canopy
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true end, 2), "voile remise en pleine chute : pas rouverte", H:context())
+    H:runUntil(function() return lp._vars.KP_Canopy == false end, 30)
+    H:check(#lp._damage == 0, "dégâts")
+end }
+
+SC[#SC + 1] = { "h4", "voile ouverte en visant : la visée est lâchée, elle ne reste pas figée (0.1.16)", function(o)
+    local H, proc, lp = newSP(o)
+    lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
+    lp._aimKey = true                                         -- bouton tenu dès le bord du toit
+    H:check(lp:isAiming(), "banc : pas en visée au départ")
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true end, 10), "pas d'ouverture", H:context())
+    H:run(1)
+    H:check(not lp:isAiming(), "voile ouverte : le personnage descend en garde")
+    lp._aimKey = false
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == false end, 20), "pas d'atterrissage", H:context())
+    H:check(not lp:isAiming() and not lp._block and #lp._damage == 0, "au sol : visée, commandes ou dégâts")
+end }
+
+SC[#SC + 1] = { "h5", "objet lourd qui quitte les mains sous la voile, objet fabriqué sac plein : au sol, pas suspendu (0.1.16)", function(o)
+    local H, proc, lp = newSP(o, { x = 12590.5, y = 1975.5, z = 12, worn = { [BACK] = PACKED } })
+    local env = proc.env
+    local held, hand, load, landed, sent = {}, nil, 10, {}, {}
+    local heavy, knife = { heavy = true }, {}
+    local function put(sq) return function(_, it) landed[#landed + 1] = { it, sq._x, sq._y, sq._z } end end
+    rawset(lp, "getInventory", function() return { contains = function(_, it) return held[it] == true end,
+        Remove = function(_, it) held[it] = nil end, AddItem = function(_, it) held[it] = true end,
+        getCapacityWeight = function() return load end, getEffectiveCapacity = function() return 50 end } end)
+    rawset(lp, "getPrimaryHandItem", function() return hand end)
+    rawset(lp, "getSecondaryHandItem", function() return hand end)
+    rawset(lp, "removeFromHands", function() hand = nil end)
+    rawset(lp, "isHandItem", function(_, it) return it ~= nil and it == hand end)
+    env.sendRemoveItemFromContainer = function(_, it) sent[it] = "retiré" end
+    env.sendAddItemToContainer = function(_, it) sent[it] = "ajouté" end
+    env.isForceDropHeavyItem = function(it) return it ~= nil and it.heavy == true end
+    env.ISInventoryPage = {}
+    -- comme les fichiers du jeu 42.23.0
+    local U0 = {}
+    env.ISUnequipAction = U0
+    U0.new = function(_, who, it, time, reason) return setmetatable({ character = who, item = it, reason = reason }, { __index = U0 }) end
+    function U0:complete()
+        hand = nil
+        if self.reason ~= "drop" and self.reason ~= "place" and self.item.heavy then
+            held[self.item] = nil
+            local sq = lp:getCurrentSquare()
+            landed[#landed + 1] = { self.item, sq._x, sq._y, sq._z }
+        end
+        return true
+    end
+    env.forceDropHeavyItems = function()
+        if hand and hand.heavy then local sq = lp:getCurrentSquare() held[hand] = nil landed[#landed + 1] = { hand, sq._x, sq._y, sq._z } hand = nil end
+    end
+    env.Actions = { addOrDropItem = function(_, it)
+        if load > 50 then local sq = lp:getCurrentSquare() landed[#landed + 1] = { it, sq._x, sq._y, sq._z } else held[it] = true end
+    end }
+    local queue, gameDrops = {}, 0
+    env.ISTimedActionQueue = { add = function(a) queue[#queue + 1] = a end }
+    env.ISInventoryPaneContextMenu = { dropItem = function() gameDrops = gameDrops + 1 end }
+    env.KnoxParachute.Server.installFalls()
+    env.KnoxParachute.Client.installHeavy()
+    local cell = env.getCell()
+    local real = cell.getGridSquare
+    rawset(cell, "getGridSquare", function(c, x, y, z)
+        local sq = real(c, x, y, z)
+        if sq then rawset(sq, "AddWorldInventoryItem", put(sq)) end
+        return sq
+    end)
+    local function all(where, z)
+        for _, how in ipairs({ "déséquipé", "arme prise", "barre rapide" }) do
+            landed, sent, queue, gameDrops, hand = {}, {}, {}, 0, heavy
+            held[heavy] = true
+            if how == "déséquipé" then U0:new(lp, heavy, 50):complete()
+            elseif how == "arme prise" then env.forceDropHeavyItems(lp)
+            else
+                env.ISInventoryPaneContextMenu.dropItem(heavy, 0)
+                if z == nil then H:check(gameDrops == 1 and #queue == 0, where .. " : " .. how .. " : le jeu fait seul") return end
+                H:check(#queue == 1 and gameDrops == 0 and queue[1].reason == nil, where .. " : " .. how .. " : pas retiré des mains")
+                queue[1]:complete()
+            end
+            H:check(#landed == 1 and landed[1][1] == heavy and landed[1][4] == 0 and not held[heavy] and hand == nil,
+                where .. " : " .. how .. " : " .. #landed .. " objet(s), étage " .. tostring(landed[1] and landed[1][4]))
+            H:check(z == nil or sent[heavy] == "retiré", where .. " : " .. how .. " : encore dans le sac des joueurs")
+        end
+    end
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true and lp._z < 9 end, 10), "pas d'ouverture", H:context())
+    H:check(lp:getCurrentSquare()._z >= 7, "banc : pas de case en l'air (" .. lp:getCurrentSquare()._z .. ")")
+    all("sous la voile", 1)
+    for _, l in ipairs({ 10, 60 }) do
+        local made = {}
+        landed, load, sent = {}, l, {}
+        env.Actions.addOrDropItem(lp, made)
+        if l == 10 then H:check(held[made] and #landed == 0 and sent[made] == "ajouté", "fabriqué : pas dans le sac")
+        else H:check(not held[made] and #landed == 1 and landed[1][4] == 0, "fabriqué, sac plein : étage " .. tostring(landed[1] and landed[1][4])) end
+    end
+    landed, hand = {}, knife
+    held[knife] = true
+    env.forceDropHeavyItems(lp)
+    env.ISInventoryPaneContextMenu.dropItem(knife, 0)
+    H:check(#landed == 0 and hand == knife and gameDrops >= 1, "objet léger : posé au sol")
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == false end, 25), "pas d'atterrissage", H:context())
+    H:run(1)
+    all("au sol", nil)
+    print("   | générateur lâché sous la voile, trois façons : au sol")
 end }
 
 SC[#SC + 1] = { "i", "eau : près du sol au-dessus d'un étang, la voile file vers la terre", function(o)
@@ -636,6 +809,9 @@ SC[#SC + 1] = { "n", "scripts : objets, recettes (couture, repliage), sons, voil
     need(backpacks == 15, "15 sacs à dos acceptés (trouvé " .. backpacks .. ")")
     need(repack and repack.keys.SkillRequired == "Tailoring:2", "repliage : Couture 2")
     need(repack and #inputsOf(repack) == 1 and inputsOf(repack)[1]:match("ParachuteUsed"), "repliage : seulement la voile en vrac (aucun matériau)")
+    -- 0.1.16 : la voile en vrac garde le favori ; sans AllowFavorite, la recette refuserait un objet favori
+    need(repack and inputsOf(repack)[1]:match("AllowFavorite") and inputsOf(repack)[1]:match("InheritFavorite"),
+        "repliage : flags[...;AllowFavorite;InheritFavorite]")
     -- repliage : l'action du jeu pour remballer une tente (PutInBag), sans pièce de métal en main (revue 0.1.0 § 10)
     need(repack and repack.keys.timedAction == "PutInBag", "repliage : timedAction = PutInBag (trouvé " .. tostring(repack and repack.keys.timedAction) .. ")")
     local ta = S.GAME .. "/media/scripts/generated/timedactions.txt"

@@ -297,13 +297,50 @@ return function(o)
     for _, e in ipairs(S.errors) do H:fail("erreur du serveur : " .. e.msg) end
     ok("e", string.format("(refusés %d, ignorés %d)", KS.stats.refused, KS.stats.ignored))
 
+    -- ------------------------------------------------------------ e2. administrateur invisible (0.1.16)
+    step("e2", "A, administrateur, devient invisible sous sa voile : plus rien n'est envoyé à B ; visible de nouveau, B la revoit")
+    local function toB(since)
+        return #H.net:find({ dir = "S>C", to = "B", cmd = "canopy", where = function(ev) return ev.t > since and ev.args and ev.args.on end })
+    end
+    if lag > 1 then print("   | étape sautée : à cette latence, A s'est posé pendant l'étape e") end
+    c.s = c.s + 200                                      -- la rafale de l'étape e a pris les numéros suivants
+    for _, how in ipairs(lag > 1 and {} or { "_invisible", "_ghost" }) do
+        settle(0.2)
+        local t0 = H.now
+        H:run(0.4)
+        H:check(toB(t0) > 0 and not canA.landed, "le banc ne relaie plus la voile de A", H:context())
+        S.players[1][how] = true
+        settle(0.2)
+        local t1 = H.now
+        H:run(0.5)
+        H:check(toB(t1) == 0, "voile d'un administrateur invisible envoyée à B (" .. how .. ")")
+        S.players[1][how] = false
+    end
+    settle(0.4)
+    ok("e2")
+
     -- ------------------------------------------------------------ f. mort en l'air
     step("f", "A meurt en l'air : la voile se ferme chez A, sur le serveur et chez B")
-    la._dead = true
-    A:fire("OnPlayerDeath", la)
+    -- (0.1.16, essai du 2026-12-27, serveur dédié) au-dessus de l'eau : le serveur renvoie à tous l'endroit de la mort, celui de
+    -- SA copie ; posé à terre chez le joueur seulement, le corps revenait sur l'eau
+    H:check(la._z > 1, "A : déjà au sol avant de mourir")
+    local wx, wy, wet = floor(la._x), floor(la._y), {}               -- une mare de 7 × 7 cases sous lui, pour tous
+    for _, P in ipairs({ S, A, B }) do
+        for dx = -3, 3 do for dy = -3, 3 do
+            local sq = P.cell:getGridSquare(wx + dx, wy + dy, 0)
+            if sq and sq._kind == "ground" then wet[#wet + 1] = sq; sq._kind = "water" end
+        end end
+    end
+    local function dry(p) return math.abs(floor(p._x) - wx) > 3 or math.abs(floor(p._y) - wy) > 3 end
+    H:check(#wet == 147 and not dry(sa2) and sa2._z > 0.5, "cas pas atteint : A pas au-dessus de la mare : " .. #wet .. " cases, z " .. sa2._z)
+    la._dead = true                                                  -- OnPlayerDeath : annoncé par game.lua, dans l'ordre du jeu
     sa2._dead = true                                                 -- le serveur voit aussi la mort
     settle(1.5)
     H:check(la._vars.KP_Canopy == false, "A : pose pas retirée")
+    H:check(la._z < 0.01, "A : corps resté en l'air, z " .. la._z)
+    H:check(dry(la), "A : corps sur l'eau")
+    H:check(dry(sa2) and sa2._z < 0.01, "pour le serveur, corps de A sur l'eau ou en l'air : x " .. sa2._x .. " z " .. sa2._z)
+    for _, sq in ipairs(wet) do sq._kind = "ground" end
     H:check(S.env.KnoxParachute.Server.canopies[1] == nil, "le serveur garde la voile d'un mort")
     H:check(B.env.KnoxParachute.View.remote[1] == nil and B.players[1]._vars.KP_Canopy == false, "B voit encore la voile de A")
     ok("f")
@@ -343,8 +380,15 @@ return function(o)
     -- plus haut, non ; 5 étages plus bas sans vitesse de chute, non
     H:check(sc._z == 26, "copie du serveur de C pas au toit de la tour : " .. tostring(sc._z))
     H:check(KSv.plausible(sc, sc._x, sc._y, 21, 12) == true, "serveur : ouverture 5 étages sous sa copie en retard (chute à 12 étages/s) refusée")
-    H:check(KSv.plausible(sc, sc._x, sc._y, 28.5, 12) == false, "serveur : ouverture 2,5 étages AU-DESSUS de sa copie acceptée")
+    H:check(KSv.plausible(sc, sc._x, sc._y, 29, 0) == false, "serveur : 3 étages AU-DESSUS de sa copie sans chute annoncée accepté")
+    H:check(KSv.plausible(sc, sc._x, sc._y, 31, 8) == true, "serveur : « open » en retard, 5 étages au-dessus de sa copie (chute à 8 étages/s), refusé")
     H:check(KSv.plausible(sc, sc._x, sc._y, 21, 0) == false, "serveur : 5 étages sous sa copie sans chute annoncée accepté")
+    -- 0.1.16 : dans un puits de sous-sol (la carte en a à l'étage -13), même règle qu'en l'air
+    local roof = sc._z
+    sc._z = -13
+    H:check(KSv.plausible(sc, sc._x, sc._y, -13.35, 1.9) == true, "serveur : ouverture dans un puits de sous-sol refusée")
+    H:check(KSv.plausible(sc, sc._x, sc._y, -40, 60) == false, "serveur : ouverture sous le dernier étage du jeu acceptée")
+    sc._z = roof
     local hDamage = #H.fallDamage
     local t0 = H.now
     lc._walk = { x = TOWER_EDGE.x, y = TOWER_EDGE.y, speed = 3 }
@@ -477,6 +521,64 @@ return function(o)
     H:check(kMax < 0.2, string.format("copie du serveur de C plus protégée après le silence : sa vitesse de chute est montée à %.2f étage/s", kMax))
     H:check(KSv.stats.resumed > st0.resumed, "la voile de C n'a pas repris sur le serveur après le silence")
     ok("k", string.format("(voile cachée puis reprise ; chute max de la copie du serveur %.2f étage/s ; aucun dégât)", kMax))
+
+    -- ------------------------------------------------------------ l. 4 s sans nouvelles
+    step("l", "4 s sans « pos » de C sous sa voile (son jeu figé, ou un administrateur invisible) : B l'oublie, puis la revoit dès que les nouvelles reprennent (0.1.16)")
+    local pl = H:newItem(S, PACKED)
+    table.insert(sc._inv._items, pl)
+    sc:setWornItem(BACK, pl)
+    settle(0.5)
+    H:teleport(B, TOWER.x + 17, TOWER.y - 13, 0)
+    H:teleport(C, TOWER.x, TOWER.y, TOWER.z)
+    H:run(0.6)
+    lc._walk = { x = TOWER_EDGE.x, y = TOWER_EDGE.y, speed = 3 }
+    H:check(H:runUntil(function() return lc._vars.KP_Canopy == true and back(lc) == OPEN end, 8), "C : pas d'ouverture", H:context())
+    local VB = B.env.KnoxParachute.View
+    H:check(H:runUntil(function() return VB.remote[5] ~= nil end, 3), "B ne voit pas la voile de C", H:context())
+    H.net.cut = { from = "C", cmd = "pos", untilT = H.now + 4000 }
+    H:check(H:runUntil(function() return VB.remote[5] == nil end, 5 + lag), "B n'a pas oublié la voile de C (le banc ne coupe rien ?)")
+    H:run(4)
+    H.net.cut = nil
+    H:check(lc._vars.KP_Canopy == true, "C s'est posé avant la fin de l'étape", H:context())
+    H:check(VB.remote[5] ~= nil and B.players[5]._vars.KP_Canopy == true, "B ne revoit pas la voile de C après 4 s sans nouvelles", H:context())
+    H:check(H:runUntil(function() return lc._vars.KP_Canopy == false end, 25), "C ne s'est pas posé", H:context())
+    H:run(1.5 + lag)
+    H:check(VB.remote[5] == nil, "B voit encore la voile de C, posé")
+    ok("l")
+
+    -- ------------------------------------------------------------ m. « open » en retard sur les positions
+    step("m", "C tombe à 8 étages/s et appuie sur K ; « open » se perd et repart 0,6 s plus tard, après des positions plus basses : le serveur l'accepte (0.1.16)")
+    C.sandbox.KnoxParachute.AutoOpen = false
+    local pm = H:newItem(S, PACKED)
+    table.insert(sc._inv._items, pm)
+    sc:setWornItem(BACK, pm)
+    settle(0.5)
+    H:teleport(C, TOWER.x, TOWER.y, TOWER.z)
+    H:run(0.6)
+    local mDamage, mAt = #H.fallDamage, nil
+    local post = H.net.post
+    H.net.post = function(self, from, to, kind, payload, entry)
+        local was = self.latency
+        if type(payload) == "table" and payload.cmd == "open" then self.latency = was + 600 end
+        post(self, from, to, kind, payload, entry)
+        self.latency = was
+    end
+    t0 = H.now
+    lc._walk = { x = TOWER_EDGE.x, y = TOWER_EDGE.y, speed = 3 }
+    H:runUntil(function()
+        if not mAt and lc._lfs >= 8 then H:press(C, KEY_K); mAt = H.now end
+        return mAt and H.now - mAt > 3000 + lag * 1000
+    end, 10 + lag)
+    H.net.post = post
+    H:check(mAt, "C ne tombe pas assez vite", H:context())
+    H:check(#H.net:find({ dir = "S>C", to = "C", cmd = "res", since = t0 }) == 0, "« open » en retard refusé : "
+        .. U.dump(H.net:find({ dir = "S>C", to = "C", cmd = "res", since = t0 }), 3), H:context())
+    H:check(H:runUntil(function() return lc._vars.KP_Canopy == false end, 25), "C ne s'est pas posé", H:context())
+    H:run(4)
+    H:check(#H.fallDamage == mDamage, "« open » en retard : dégâts de chute " .. U.dump(H.fallDamage))
+    H:check(has(Game.invTypes(sc), USED) and back(sc) == nil, "serveur : la voile de C n'est pas devenue « à replier »")
+    C.sandbox.KnoxParachute.AutoOpen = true
+    ok("m")
 
     -- ------------------------------------------------------------ bilan
     for _, v in ipairs(H.violations) do H:fail("appel interdit ou anti-triche : " .. v.proc .. " : " .. v.msg) end

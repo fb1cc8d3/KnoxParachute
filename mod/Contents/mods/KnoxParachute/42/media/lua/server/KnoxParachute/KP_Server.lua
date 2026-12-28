@@ -34,9 +34,10 @@ local MARGIN = 1.25             -- marge sur la descente la plus longue (Server.
 local GRACE_MS = 3000           -- après l'atterrissage : chute de la copie encore remise à zéro 3 s
 local REJOIN_GRACE_MS = 10000   -- ... et 10 s pour un joueur revenu en l'air (reposé au sol par son jeu)
 local XY_SLACK = 6              -- cases d'écart permises entre la copie du serveur (en retard) et le message
-local Z_ABOVE = 1.5             -- étages permis AU-DESSUS de la copie du serveur (elle est à l'étage entier, arrondi en dessous)
+local Z_ABOVE = 2.5             -- étages permis AU-DESSUS de la copie du serveur : elle est à l'étage entier, arrondi en dessous
+                                -- (1), et un « open » en retard y trouve des positions plus récentes, déjà sous voile (1,5)...
 local Z_SLACK = 3               -- étages permis en dessous de la copie, plus ce que la chute a parcouru pendant son retard...
-local LAG_S = 0.6               -- ... ce retard : position envoyée toutes les 200 ms + trajet + tic du serveur, large
+local LAG_S = 0.6               -- ... ce retard (dans les deux sens) : position envoyée toutes les 200 ms + trajet + tic du serveur, large
 local FALL_MAX = 20             -- vitesse de chute annoncée prise au plus à 20 étages/s (z = 31 : 17,6 à l'arrivée)
 local STEP_MAX = 3.5            -- vitesse horizontale permise entre deux « pos » (cases/s), le pilotage en fait 2,5
 
@@ -83,22 +84,25 @@ end
 -- (NetworkPlayerAI.setStatic / setMoving : (byte)fastfloor(getZ())). Pendant une chute, le joueur est donc
 -- PLUS BAS que la copie, d'autant plus qu'il tombe vite : en 0.1.0, un écart de 3 étages au plus, dans les
 -- deux sens, refusait l'ouverture à la touche après une longue chute libre (10 étages/s × 0,3 s de retard
--- = 3 étages, revue de la 0.1.0, § 3). Ce qui serait suspect, c'est d'être AU-DESSUS de la copie : on
--- garde là une marge serrée (l'arrondi), et en dessous une marge qui grandit avec la vitesse de chute
+-- = 3 étages, revue de la 0.1.0, § 3). AU-DESSUS de la copie aussi (0.1.16) : les commandes ne sont pas ordonnées avec les
+-- positions ; un « open » renvoyé par le réseau arrive après des positions plus récentes, donc plus basses. Refusé, il
+-- coûtait la vie : la voile se refermait et ne se rouvrait plus. La marge grandit des deux côtés avec la vitesse de chute
 -- annoncée (f, bornée). En solo, c'est le même personnage : rien à vérifier.
 function Server.plausible(player, x, y, z, f)
     if KP.mode() ~= "server" then return true end
     if KP.dist2(x, y, player:getX(), player:getY()) > XY_SLACK then return false end
     local sz = player:getZ()
-    if z > sz + Z_ABOVE then return false end
     local fall = KP.clamp(Net.num(f) or 0, 0, FALL_MAX)
+    if z > sz + Z_ABOVE + fall * LAG_S then return false end
     if z < sz - (Z_SLACK + fall * LAG_S) then return false end
-    return z >= -1 and z <= KP.MAX_Z + 1
+    return z >= KP.MIN_Z and z <= KP.MAX_Z + 1
 end
 local plausible = Server.plausible
 
--- Relaie l'état d'une voile aux joueurs proches (sauf le parachutiste, qui le connaît).
+-- Relaie l'état d'une voile aux joueurs proches (sauf le parachutiste, qui le connaît). Un administrateur invisible : rien
+-- que la fermeture, sa voile trahirait sa présence (0.1.16).
 local function relay(player, c, extra)
+    if not (extra and extra.on == false) and (player:isInvisible() or player:isGhostMode()) then return 0 end
     -- k : âge de la voile sur le serveur (ms depuis son « open ») ; les autres joueurs s'en servent pour jouer le son
     -- d'ouverture même quand une position relayée arrive avant le message d'ouverture (KP_View.lua, 0.1.15)
     local args = { i = KP.netId(player), n = c.n, on = true, x = c.x, y = c.y, z = c.z, u = c.u, w = c.w,
@@ -240,6 +244,7 @@ function H.abort(player, args)
     if Net.num(args.q) ~= c.q then return ignore(player, "abort", "other canopy") end
     c.landed, c.silenced = true, nil
     c.holdUntil = now() + GRACE_MS
+    if tostring(args.why):find("died", 1, true) then Server.layLater(id, player) end   -- la mort connue ici un peu après
     relay(player, c, { on = false })
     KP.log(string.format("abort #%d by %s: %s", c.n, KP.who(player), tostring(args.why)))
 end
@@ -258,6 +263,37 @@ function Server.handle(cmd, player, args)
 end
 
 -- ---------------------------------------------------------------- à chaque tic (serveur seulement)
+-- 0.1.16 : mort sous la voile, en multijoueur : une seconde plus tard, le serveur envoie à tous l'endroit de la mort, celui de
+-- SA copie du joueur, et le corps y est créé. Le jeu du mort l'avait posé à terre (KP_Client.lua, layDead) : ramené sur
+-- l'eau (vu le 2026-12-27, serveur dédié, avec un autre mod qui fait voler). La copie du serveur est posée au même endroit,
+-- et tenue là jusqu'à la création du corps.
+local LAY_MS = 5000
+Server.laying = {}              -- numéro du joueur -> { n = compte, untilMs, x, y, z }
+function Server.layLater(id, player)
+    if Server.laying[id] == nil then
+        Server.laying[id] = { n = player and player:getUsername() or nil, untilMs = now() + LAY_MS }
+    end
+end
+function Server.layBodies()
+    local t, over = now(), {}
+    for id, b in pairs(Server.laying) do
+        local p = KP.playerByNetId(id)
+        if not p or t > b.untilMs or (b.n and p:getUsername() ~= b.n) then
+            over[#over + 1] = id
+        elseif p:isDead() then
+            if b.x == nil then
+                local x, y, z = p:getX(), p:getY(), p:getZ()
+                b.x, b.y, b.z = KP.bodySpot(p)
+                KP.log(string.format("%s died under the canopy at %.1f,%.1f z=%.2f: body laid at %.1f,%.1f z=%.2f",
+                    KP.who(p), x, y, z, b.x, b.y, b.z))
+            end
+            p:setX(b.x); p:setY(b.y); p:setZ(b.z)
+            p:setLastX(b.x); p:setLastY(b.y); p:setLastZ(b.z)
+        end
+    end
+    for _, id in ipairs(over) do Server.laying[id] = nil end
+end
+
 local lastStats = 0
 
 function Server.onTick()
@@ -269,6 +305,7 @@ function Server.onTick()
         local p = KP.playerByNetId(id)
         if not p or p:isDead() then
             Server.canopies[id] = nil
+            if p and (not c.landed or c.silenced) then Server.layLater(id, p) end
             if not c.landed then
                 KP.toNear("canopy", { i = id, n = c.n, on = false, x = c.x, y = c.y, z = c.z }, c.x, c.y, KP.NEAR, nil)
             end
@@ -306,7 +343,66 @@ function Server.onTick()
         KP.log(string.format("server stats: open %d, pos %d, land %d, refused %d, ignored %d, fall resets %d",
             st.open, st.pos, st.land, st.refused, st.ignored, st.held))
     end
+    Server.layBodies()
 end
+
+-- 0.1.16 : ce que le jeu pose « aux pieds » d'un parachutiste en l'air : l'objet lourd qui quitte ses mains quand il prend une
+-- arme (générateur, enclume), l'objet fabriqué qui ne tient plus dans son sac. Il restait suspendu sur la case vide où il
+-- passe : en solo, une case créée par le mod ; sur un serveur, celles que la carte a le long des lignes électriques et
+-- contre les bâtiments (essai du 28/12/2026 : générateur posé à l'étage 2). Il tombe maintenant au sol, sous lui, ou
+-- sur la berge. Renvoie la case du sol, ou nil si le jeu peut faire seul.
+function Server.squareBelow(player)
+    if not KP.backType(player) then return nil end
+    local sq = player:getCurrentSquare()
+    if not sq or sq:TreatAsSolidFloor() or sq:getFloor() ~= nil then return nil end
+    local x, y, z = KP.bodySpot(player)
+    return getCell():getGridSquare(math.floor(x), math.floor(y), z)
+end
+
+function Server.installFalls()
+    local complete, dropAll, addOrDrop = ISUnequipAction.complete, forceDropHeavyItems, Actions.addOrDropItem
+    local function fall(player, item, below)
+        local inv = player:getInventory()
+        inv:Remove(item)
+        sendRemoveItemFromContainer(inv, item)
+        below:AddWorldInventoryItem(item, 0.5, 0.5, 0)
+    end
+    function ISUnequipAction:complete()
+        local below = self.reason ~= "drop" and self.reason ~= "place" and isForceDropHeavyItem(self.item)
+            and Server.squareBelow(self.character)
+        if not below then return complete(self) end
+        local reason = self.reason
+        self.reason = "drop"                      -- le jeu vide les mains et laisse l'objet dans l'inventaire
+        local done = complete(self)
+        self.reason = reason
+        fall(self.character, self.item, below)
+        return done
+    end
+    function forceDropHeavyItems(character)
+        local below = character and Server.squareBelow(character)
+        if not below then return dropAll(character) end
+        for _, item in ipairs({ character:getPrimaryHandItem() or false, character:getSecondaryHandItem() or false }) do
+            if item and isForceDropHeavyItem(item) and character:getInventory():contains(item) then
+                character:removeFromHands(item)
+                fall(character, item, below)
+            end
+        end
+        if not isServer() then ISInventoryPage.renderDirty = true end
+    end
+    Actions.addOrDropItem = function(character, item)
+        local inv = character:getInventory()
+        local below = not inv:contains(item) and Server.squareBelow(character)
+        if not below then return addOrDrop(character, item) end
+        inv:AddItem(item)
+        if inv:getCapacityWeight() > inv:getEffectiveCapacity(character) then
+            inv:Remove(item)
+            below:AddWorldInventoryItem(item, 0.5, 0.5, 0)
+            return
+        end
+        sendAddItemToContainer(inv, item)
+    end
+end
+if ISUnequipAction and forceDropHeavyItems and Actions then Server.installFalls() end
 
 Events.OnClientCommand.Add(function(module, command, player, args)
     if module ~= KP.NET then return end

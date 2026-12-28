@@ -82,7 +82,7 @@ administrateur : `/teleportto 12633,1976,9`. La recherche 01 décrit ce parking 
 
 - Le bord du toit a une rambarde. S'en approcher et **maintenir la touche Intéragir (E) au moins une demi-seconde** :
   le personnage enjambe la rambarde et tombe (geste du jeu quand l'autre côté n'est pas sûr :
-  `IsoPlayer.doContextHopOverFence`, `isSafeToClimbOver`, `timePressedContext` ; ⏳ à confirmer sur ce toit).
+  `IsoPlayer.doContextHopOverFence`, `isSafeToClimbOver`, `timePressedContext` ; ✅ vu en jeu le 20/12/2026).
 - **Avancer dans le vide ne marche pas partout** : là où il n'y a pas de rambarde, le jeu arrête souvent le pas au
   bord, comme un mur invisible. Il le fait quand, au-delà du bord, il n'a pas de case à cet étage, ou seulement une
   case sans sol sans case en dessous : c'est le cas à plus d'une case des murs du bâtiment et à la limite des morceaux

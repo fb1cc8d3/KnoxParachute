@@ -10,7 +10,7 @@ pavement.*
 A parachute you wear on your back: step off a rooftop, the canopy opens, steer with your movement keys and land
 without a scratch. Find one, rarely, in army gear, or sew your own from a backpack and a few everyday items.
 
-Version **0.1.15** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `KnoxParachute` · Workshop:
+Version **0.1.16** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `KnoxParachute` · Workshop:
 [3851407334](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334)
 
 <!-- in-game animation: coming -->
@@ -136,7 +136,8 @@ The parachute has three states, as three items:
    ground, the canopy avoids landing in water. During the descent you cannot walk, run or attack.
 6. **Land**: your feet touch the ground with no damage, the canopy collapses, "Safe landing" appears and the
    parachute becomes **Parachute (needs repacking)**.
-7. **Repack it**: right-click > Repack the parachute (Tailoring 2, 30 s). It is ready to use again.
+7. **Repack it**: right-click > Repack the parachute (Tailoring 2, 30 s). It is ready to use again. A parachute marked
+   as a favorite stays one, jump after jump (0.1.16).
 
 ### Keys and player options (Options > Mods > Knox Parachute)
 
@@ -171,7 +172,8 @@ draws the canopies on their own.
   in game the same day: for the other player, the jumper now glides all the way down and lands at the same spot.
   Retested on 18 December 2026 (dedicated, hosted, single player): two jumps at once, leaving the game in the air, a
   reserve parachute, repacking. 0.1.15 fixes a reserve canopy that the server sometimes closed too early: others lost
-  sight of it.
+  sight of it. On 26 December 2026 (same bench): the favorite kept through a jump and a repacking (0.1.16). On 28 December 2026: dying
+  under the canopy above a river leaves the body on the bank, and a heavy item dropped in the air lands on the ground.
 
 Who does what, how to test with friends (in French): [docs/multijoueur.md](docs/multijoueur.md).
 
@@ -225,11 +227,10 @@ Full details, with the game code each point was checked against (in French): [do
 - **From high up, part of the ground can look black.** The game leaves black the squares behind your character that
   you have never seen (its field of view; the same happens on a tall roof). Steer toward the top of the screen and the
   ground appears. Seen in game on 5 Dec 2026; this is not the old black-square bug, fixed in 0.1.9.
-- **In-game tests**: single player (jump from the parking garage, opening, descent, steering, landing on a roof and in
-  the street, canopy look, pose), and local multiplayer tests (see [Multiplayer](#multiplayer)). Seen on 18 Dec 2026:
-  repacking, opening with the K key, a night jump. Not yet seen in game: climbing over the railing, and some earlier
-  fixes, which pass the off-game test benches. Seen in game on 5 Dec 2026: the jumper drawn all the way down (0.1.4) and no more
-  black squares on the ground (0.1.9). Details (in French): [docs/essais.md](docs/essais.md).
+- **In-game tests**: single player (jump from the parking garage, opening, the K key, descent,
+  steering, landing on a roof and in the street, repacking, a night jump) and local multiplayer tests, climbing over the railing included (see
+  [Multiplayer](#multiplayer)). Not yet seen in game: some earlier fixes, which pass the off-game test benches. Dates and
+  details (in French): [docs/essais.md](docs/essais.md).
 
 ## Languages
 

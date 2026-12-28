@@ -57,7 +57,7 @@ module KnoxParachute
         AllowBatchCraft = false,
         inputs
         {
-            item 1 [KnoxParachute.ParachuteUsed;KnoxParachute.ParachuteDeployed] flags[IsNotWorn],
+            item 1 [KnoxParachute.ParachuteUsed;KnoxParachute.ParachuteDeployed] flags[IsNotWorn;AllowFavorite;InheritFavorite],
         }
         outputs
         {

@@ -76,7 +76,8 @@ end
 function H:newItem(proc, ft, id)
     if not id then self.itemSeq = self.itemSeq + 1; id = self.itemSeq end
     local def = self.itemDefs[ft] or {}
-    return Game.Item.new({ _proc = proc, _ft = ft, _id = id, _loc = def.loc, _cond = 10, _md = {} })
+    return Game.Item.new({ _proc = proc, _ft = ft, _id = id, _loc = def.loc, _cond = 10, _md = {},
+        _visual = Game.Visual.new({ _blood = 0, _dirt = 0 }) })
 end
 
 function H:copyItem(proc, ft, id) return self:newItem(proc, ft, id) end

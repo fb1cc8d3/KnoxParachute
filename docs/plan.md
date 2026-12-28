@@ -110,7 +110,7 @@ façon, x et y compris, et sa case recalculée par `setCurrentSquareFromPosition
 | Toit | le jeu trouve le premier sol plein (toit plat, balcon) : atterrissage dessus ; toits en pente ⏳ |
 | Eau | évitée près du sol (terre à moins de 8 cases) ; sinon on se pose dans l'eau ⏳ |
 | Zombies au sol | rien de spécial : atterrissage debout au milieu d'eux (se diriger avant) |
-| Mort en l'air | voile fermée chez tous (`abort`, et le serveur voit la mort) ; la voile ouverte reste sur le corps (repliable) |
+| Mort en l'air | voile fermée chez tous (`abort`, et le serveur voit la mort) ; le corps est posé au sol (0.1.16 : le jeu ne fait pas tomber un mort) ; la voile ouverte reste sur le corps (repliable) |
 | Le jeu rame | vraie durée de l'image (`getTimeDelta`) : plafond et pose au sol restent justes ; une image très longue peut faire voir un instant l'animation de chute, sans dégâts |
 | Sac à dos | même emplacement : porter le parachute retire le sac à dos (choix 0.1 : pas d'emplacement à soi) |
 | Parachute retiré en l'air | plus rien sur le dos pendant 1 s (deux contrôles) : voile fermée (`abort`), chute normale |

@@ -48,7 +48,6 @@ local CHECK_MS = 500            -- vérifications lentes (objet porté, pose) to
 local REJOIN_MS = 10000         -- après une reconnexion en l'air : 10 s pour reposer le personnage au sol
 local COLLAPSE_MS = 480         -- après l'atterrissage, la voile retombe (images d'ouverture à l'envers)
 local WATER_H = 4.0             -- à moins de 4 étages du sol, on évite d'atterrir dans l'eau
-local WATER_R = 8               -- ... en cherchant la terre à moins de 8 cases
 local MP_LAND_RETRY_MS = 3000   -- multijoueur : « land » renvoyé au plus toutes les 3 s si l'objet ne change pas
 local SWAP_WAIT_MS = 5000       -- multijoueur : la voile ouverte doit être sur le dos 5 s au plus après l'ouverture
 local REFUSED_KEY_MS = 3000     -- après un refus du serveur : la touche n'ouvre de nouveau qu'après 3 s
@@ -106,7 +105,10 @@ function Client.canOpen(player, manual)
 end
 
 -- ---------------------------------------------------------------- ouvrir
+-- 0.1.16 : visée lâchée d'abord, comme le jeu avant de monter en voiture. Les commandes coupées, il ne lit plus la touche : le
+-- personnage descendait en garde, sans tenir ses suspentes, même le bouton relâché (l'état « aim » n'a pas la pose de la voile).
 local function lockPose(player, on)
+    if on and player:isAiming() then player:nullifyAiming() end
     KP.setCanopyPose(player, on)               -- KP_Canopy (+ KP_CanopyGrip : image fixe de la pose), KP_Core.lua
     player:setBlockMovement(on)
 end
@@ -196,29 +198,22 @@ local function steerInput()
     return ix / l, iy / l
 end
 
--- La case de sol sous (x, y) à l'étage fz est-elle de l'eau ?
-local function isWater(x, y, fz)
-    local sq = getCell():getGridSquare(math.floor(x), math.floor(y), fz)
-    return sq ~= nil and sq:isWaterSquare()
-end
-
--- Près du sol au-dessus de l'eau (on risquerait d'y rester coincé, recherche 01 § 4) : la terre la plus
--- proche (à moins de 8 cases), vers laquelle la voile glisse toute seule. nil s'il n'y a que de l'eau.
-local function landAway(x, y, fz)
-    local cell = getCell()
-    local best, bestD = nil, 1e9
-    for dy = -WATER_R, WATER_R do
-        for dx = -WATER_R, WATER_R do
-            local d = dx * dx + dy * dy
-            if d < bestD and d <= WATER_R * WATER_R then
-                local sq = cell:getGridSquare(math.floor(x) + dx, math.floor(y) + dy, fz)
-                if sq and not sq:isWaterSquare() and sq:TreatAsSolidFloor() then
-                    best, bestD = { x = math.floor(x) + dx + 0.5, y = math.floor(y) + dy + 0.5 }, d
-                end
-            end
-        end
-    end
-    return best
+-- 0.1.16 : mort sous la voile. Le jeu ne fait plus tomber un mort : son corps, créé environ 2 s plus tard là où il est, restait
+-- suspendu dans le ciel avec tout ce qu'il portait. Posé tout de suite sur le sol sous lui, à terre si c'est de l'eau.
+-- bLandAnimFinished : mort pendant l'ouverture, encore dans l'état de chute du jeu, il doit pouvoir en sortir.
+local function layDead(player)
+    local x, y, z = player:getX(), player:getY(), player:getZ()
+    local tx, ty, gz = KP.bodySpot(player)
+    player:setX(tx); player:setY(ty)
+    player:setLastX(tx); player:setLastY(ty)
+    player:setZ(gz)
+    player:setLastZ(gz)
+    player:setFallTime(0)
+    player:setLastFallSpeed(0)
+    player:setbFalling(false)
+    player:setVariable("bLandAnimFinished", true)
+    KP.log(string.format("died under the canopy at %.1f,%.1f z=%.2f: body laid at %.1f,%.1f z=%.2f", x, y, z,
+        player:getX(), player:getY(), gz))
 end
 
 -- ---------------------------------------------------------------- murs à la hauteur du parachutiste
@@ -417,7 +412,7 @@ function Client.control(player)
     if h < WATER_H and now() >= c.waterAt then
         c.waterAt = now() + 500
         local fz = math.floor(player:getZ() - h + 0.01)
-        c.water = isWater(player:getX(), player:getY(), fz) and landAway(player:getX(), player:getY(), fz) or nil
+        c.water = KP.isWater(player:getX(), player:getY(), fz) and KP.landAway(player:getX(), player:getY(), fz) or nil
         if c.water then KP.logEvery("water", 3000, string.format("water below at %.2f levels: steering to %.1f,%.1f", h, c.water.x, c.water.y)) end
     end
     if c.water then
@@ -498,15 +493,17 @@ function Client.rejoinStep(player)
 end
 
 -- Une voile ouverte est portée, mais ce jeu ne la pilote pas (partie chargée, reconnexion, voile ramassée
--- et portée…) : solo → on la rouvre ; multijoueur → on repose le personnage et on prévient le serveur.
+-- et portée…) : solo, en pleine chute → on la rouvre ; multijoueur → on repose le personnage et on prévient le serveur.
+-- 0.1.16 : solo, sans chute (à pied, dans un véhicule, tenu en l'air par un autre mod) → « à replier » tout de suite. En
+-- voiture, l'ouverture était refusée deux fois par seconde.
 local function orphanOpenCanopy(player)
-    if KP.mode() == "sp" then
+    if KP.mode() == "sp" and not player:getVehicle() and player:getLastFallSpeed() > 0.5 then
         Client.open(player, "resume")
         return
     end
     if now() - Client.landSentAt < MP_LAND_RETRY_MS then return end
     Client.landSentAt = now()
-    if player:getHeightAboveFloor() > 0.3 and not Client.rejoinUntil then
+    if KP.mode() ~= "sp" and player:getHeightAboveFloor() > 0.3 and not Client.rejoinUntil then
         Client.rejoinUntil = now() + REJOIN_MS
     end
     KP.toServer("land", { q = Client.q, x = player:getX(), y = player:getY(), z = player:getZ(), r = true })
@@ -519,6 +516,7 @@ local function onTick()
     if not player then return end
     local c = Client.c
     if c and player:isDead() then
+        layDead(player)
         Client.abort(player, "player died in the air", true)
         return
     end
@@ -636,7 +634,7 @@ local function onCreatePlayer(playerIndex, player)
         player:getZ(), tostring(KP.backType(player)), KP.mode(), KP.VERSION))
     if KP.wearsOpen(player) then
         if KP.mode() == "sp" then
-            Client.open(player, "resume")    -- solo : la voile se rouvre (comme orphanOpenCanopy)
+            Client.open(player, "resume")    -- solo : la voile se rouvre (sa vitesse de chute n'est pas sauvegardée)
         else
             -- multijoueur : un envoi fait avant la première image du jeu n'arrive jamais au serveur (42.22.2,
             -- pz-modkit 0.4.3) ; onTick fait la vérification dès la première image
@@ -645,11 +643,32 @@ local function onCreatePlayer(playerIndex, player)
     end
 end
 
+-- 0.1.16 : la barre rapide (et « Lâcher ») passe par dropItem : retirer l'objet lourd des mains, puis le poser au sol, ce que
+-- le jeu refuse au joueur en l'air, sur une case vide ; le refus vide la file, l'arme demandée ne vient pas et l'objet reste
+-- dans l'inventaire. Retiré des mains sans raison, il tombe (KP_Server.lua, Server.installFalls).
+function Client.installHeavy()
+    local dropItem = ISInventoryPaneContextMenu.dropItem
+    ISInventoryPaneContextMenu.dropItem = function(item, playerIndex)
+        local player = getSpecificPlayer(playerIndex)
+        local sq = player and KP.backType(player) and player:getCurrentSquare()
+        if sq and not sq:TreatAsSolidFloor() and sq:getFloor() == nil and isForceDropHeavyItem(item)
+            and player:isHandItem(item) then
+            ISTimedActionQueue.add(ISUnequipAction:new(player, item, 50))
+            return
+        end
+        return dropItem(item, playerIndex)
+    end
+end
+if ISUnequipAction and isForceDropHeavyItem and ISInventoryPaneContextMenu then Client.installHeavy() end
+
 Events.OnPlayerUpdate.Add(onPlayerUpdate)
 Events.OnTick.Add(onTick)
 Events.OnKeyStartPressed.Add(onKeyStartPressed)
 Events.OnCreatePlayer.Add(onCreatePlayer)
 Events.OnPlayerDeath.Add(function(player)
     if not isMine(player) then return end
-    if Client.c then Client.abort(player, "player died in the air", true) end
+    if Client.c then
+        layDead(player)                        -- le jeu annonce la mort avant OnTick, dans la même image
+        Client.abort(player, "player died in the air", true)
+    end
 end)

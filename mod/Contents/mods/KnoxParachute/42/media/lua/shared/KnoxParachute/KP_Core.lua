@@ -19,7 +19,7 @@ require "KnoxParachute/KP_CanopyData"
 KnoxParachute = KnoxParachute or {}
 local KP = KnoxParachute
 
-KP.VERSION = "0.1.15"
+KP.VERSION = "0.1.16"
 KP.NET = "KnoxParachute"        -- nom de « module » de nos messages réseau
 KP.MODDATA = "KnoxParachute"
 
@@ -43,6 +43,7 @@ KP.STEER_SPEED = 2.5            -- pilotage : 2,5 cases par seconde au plus à l
 KP.GLIDE = 0.8                  -- sans touche, la voile avance doucement (0,8 case par seconde)
 KP.STEER_ACCEL = 2.5            -- accélération horizontale (cases par seconde²)
 KP.NEAR = 120                   -- le serveur prévient les joueurs à moins de 120 cases d'un parachutiste
+KP.MIN_Z = -32                  -- et le plus bas (0.1.16 : la carte a des sous-sols jusqu'à l'étage -16)
 KP.MAX_Z = 31                   -- étage le plus haut du jeu (IsoMovingObject.setZ borne z à 31, recherche 01 § 1.1)
 
 -- Où tourne ce code ?
@@ -149,6 +150,25 @@ function KP.wearsOpen(player) return KP.backType(player) == KP.ITEM_OPEN end
 -- (porté et inventaire), ajouter le nouveau, le porter ; les send* préviennent le joueur et les autres
 -- en multijoueur (ils ne font rien en solo). wear = false : le nouvel objet reste dans l'inventaire.
 -- Renvoie le nouvel objet, ou nil si l'objet porté n'est pas celui attendu.
+-- Ce que le nouvel objet garde de l'ancien, comme ISClothingExtraAction:createItemNew du jeu : état, favori et
+-- données de mod ; entre deux vêtements, aussi le sang, la saleté et l'humidité (la voile en vrac est un objet
+-- normal). Jusqu'à la 0.1.15, le favori (l'étoile) se perdait à l'ouverture et à l'atterrissage : un parachute mis
+-- en favori pour ne pas le ranger par erreur ne l'était plus après un saut.
+local function keepLooks(old, new)
+    new:setCondition(old:getCondition())
+    new:setFavorite(old:isFavorite())
+    if old:hasModData() then new:copyModData(old:getModData()) end
+    if instanceof(old, "Clothing") and instanceof(new, "Clothing") then
+        local from, to = old:getVisual(), new:getVisual()
+        if from and to then
+            to:copyDirt(from)
+            to:copyBlood(from)
+        end
+        new:setWetness(old:getWetness())
+        new:synchWithVisual()
+    end
+end
+
 function KP.swapWorn(player, fromType, toType, wear)
     local old = KP.backItem(player)
     if not old or old:getFullType() ~= fromType then return nil end
@@ -158,8 +178,7 @@ function KP.swapWorn(player, fromType, toType, wear)
         KP.log("swapWorn: cannot create " .. tostring(toType))
         return nil
     end
-    new:setCondition(old:getCondition())
-    if old:hasModData() then new:copyModData(old:getModData()) end
+    keepLooks(old, new)
     player:removeWornItem(old, false)
     inv:Remove(old)
     sendRemoveItemFromContainer(inv, old)
@@ -224,4 +243,46 @@ function KP.fillBelow(cell, x, y, zi)
         end
     end
     return made
+end
+
+-- ---------------------------------------------------------------- l'eau (0.1.16 : ici, pour le serveur aussi)
+local WATER_R = 8               -- la terre cherchée à moins de 8 cases
+-- La case de sol sous (x, y) à l'étage fz est-elle de l'eau ?
+function KP.isWater(x, y, fz)
+    local sq = getCell():getGridSquare(math.floor(x), math.floor(y), fz)
+    return sq ~= nil and sq:isWaterSquare()
+end
+
+-- Près du sol au-dessus de l'eau (on risquerait d'y rester coincé, recherche 01 § 4) : la terre la plus
+-- proche (à moins de 8 cases), vers laquelle la voile glisse toute seule. nil s'il n'y a que de l'eau.
+function KP.landAway(x, y, fz)
+    local cell = getCell()
+    local best, bestD = nil, 1e9
+    for dy = -WATER_R, WATER_R do
+        for dx = -WATER_R, WATER_R do
+            local d = dx * dx + dy * dy
+            if d < bestD and d <= WATER_R * WATER_R then
+                local sq = cell:getGridSquare(math.floor(x) + dx, math.floor(y) + dy, fz)
+                if sq and not sq:isWaterSquare() and sq:TreatAsSolidFloor() then
+                    best, bestD = { x = math.floor(x) + dx + 0.5, y = math.floor(y) + dy + 0.5 }, d
+                end
+            end
+        end
+    end
+    return best
+end
+
+-- 0.1.16 : où poser le corps d'un mort sous la voile : x, y, étage du premier vrai sol sous lui ; à terre si c'est de l'eau.
+-- Le même calcul chez le joueur (KP_Client.lua, layDead) et sur le serveur (KP_Server.lua, layBodies). Pas
+-- getHeightAboveFloor : sans case à la place du joueur (le serveur n'en crée pas dans les airs), il répond 1.
+function KP.bodySpot(player)
+    local x, y, cell = player:getX(), player:getY(), getCell()
+    local fz = 0
+    for lz = math.floor(player:getZ() + 0.01), KP.MIN_Z, -1 do
+        local sq = cell:getGridSquare(math.floor(x), math.floor(y), lz)
+        if sq and sq:TreatAsSolidFloor() then fz = lz; break end
+    end
+    local land = KP.isWater(x, y, fz) and KP.landAway(x, y, fz)
+    if land then x, y = land.x, land.y end
+    return x, y, fz
 end

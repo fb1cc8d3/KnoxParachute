@@ -2,6 +2,80 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.16 — 28/12/2026
+
+**Le parachute garde son étoile de favori.** Mis en favori, il ne l'était plus après un saut : le mod échange trois
+objets (plié, ouvert, à replier) et n'en recopiait que l'état. Il garde maintenant le favori à l'ouverture, à
+l'atterrissage et au repliage ; à l'ouverture, aussi le sang, la saleté et l'humidité.
+
+**En solo, une voile ouverte enfilée assis en voiture** répétait un refus deux fois par seconde ; sur une monture d'un autre
+mod, elle se rouvrait et restait ouverte pendant le trajet. Sans chute, elle devient tout de suite un parachute à replier.
+
+**Multijoueur : la voile d'un administrateur invisible** n'est plus montrée aux autres joueurs.
+
+**Multijoueur, mauvaise connexion : l'ouverture pouvait être refusée en pleine chute.** Quand la demande se perdait et
+repartait une demi-seconde plus tard, le serveur avait déjà reçu des positions plus basses, la jugeait impossible et
+refermait la voile : chute mortelle. Il l'accepte maintenant jusqu'à une seconde de retard.
+
+**Multijoueur : dans un puits de sous-sol**, sous l'étage -1, le serveur refusait toujours la voile. Très rare : la carte du
+jeu n'a de tels puits qu'à l'étage -13 d'un seul endroit.
+
+**Multijoueur : un parachutiste resté 3 à 10 secondes sans nouvelles** (son jeu figé, une coupure du réseau) disparaissait
+pour les autres jusqu'au sol, voile et corps. Il réapparaît dès que ses nouvelles reprennent.
+
+**Sauter ou tomber en visant** : la voile ouverte, le personnage descendait en garde au lieu de tenir ses suspentes, même le
+bouton relâché. La visée est lâchée à l'ouverture.
+
+**Mort sous la voile** (blessure, maladie, tir) : le corps restait suspendu dans le ciel avec tout l'équipement, hors de portée.
+Il est maintenant au sol sous le lieu de la mort, ou sur la berge s'il y a de l'eau dessous.
+
+**Prendre une arme sous la voile avec un objet lourd dans les mains** (générateur, enclume) laissait l'objet suspendu en
+l'air : en solo partout, sur un serveur le long des lignes électriques et contre les bâtiments. Il tombe au sol, sous le
+parachutiste, comme l'objet fabriqué en l'air qui ne tient plus dans le sac.
+
+**Option *Multiplicateur de butin du parachute* changée sur un serveur en marche** : elle ne comptait qu'au redémarrage
+suivant. Elle est prise en compte en 10 minutes de jeu, pour les meubles pas encore ouverts.
+
+**Infobulles** du parachute et de la voile à replier : des lignes trop longues sortaient de l'écran. Elles sont coupées, dans
+les 9 langues.
+
+- `KP_Client.lua` (`layDead`) : le jeu ne fait plus tomber un mort et crée son corps là où il est, environ 2 s plus tard ; posé
+  au sol dès `OnPlayerDeath`, que le jeu annonce avant `OnTick`. Vérifié hors jeu avec les vraies classes du jeu ; les bancs
+  annoncent maintenant la mort dans l'ordre du jeu.
+- `KP_Server.lua` (`layBodies`) : une seconde après une mort, le serveur envoie à tous l'endroit de la mort, celui de sa copie du
+  joueur, et le corps y est créé. Cette copie est posée au même endroit (`KP.bodySpot`, commun au joueur et au serveur), et
+  tenue 5 s.
+- `KP_Server.lua` (`Server.installFalls`) : `ISUnequipAction.complete`, `forceDropHeavyItems` et `Actions.addOrDropItem` posent
+  l'objet sur `getCurrentSquare()`, une case sans sol en l'air ; il va sur la case du sol (`Server.squareBelow`).
+  `KP_Client.lua` (`Client.installHeavy`) : par la barre rapide, `dropItem` demandait un transfert que le jeu refuse en l'air.
+- `KP_Client.lua` (`lockPose`) : `nullifyAiming()` avant `setBlockMovement(true)`, qui coupe la lecture de la touche. Essayé hors
+  jeu avec les vraies classes et les vraies transitions d'animation du jeu.
+- `KP_Core.lua` : `KP.swapWorn` recopie comme `ISClothingExtraAction:createItemNew` du jeu (`keepLooks`).
+- `KP_Recipes.txt` : `AllowFavorite` et `InheritFavorite` sur la voile à replier. Sans `AllowFavorite`, le jeu refuse
+  un objet favori comme ingrédient : elle ne se serait plus repliée.
+- L'infobulle de la voile ouverte disait de la retirer : au sol, elle devient toute seule un parachute à replier (9
+  langues).
+- `KP_Client.lua` (`orphanOpenCanopy`) : la voile ne se rouvre qu'en pleine chute (`getLastFallSpeed`), hors véhicule.
+- `KP_Server.lua` (`Server.plausible`) : au-dessus de sa copie, le serveur permet 2,5 étages plus ce que la chute parcourt en
+  0,6 s (1,5 étage avant). Mesuré hors jeu : 0 refus sur 700 sauts, jusqu'à 1 s de retard ; avant, 233.
+- `KP_Core.lua` (`KP.MIN_Z`) : l'étage le plus bas que le serveur accepte, -32 au lieu de -1.
+- `KP_Server.lua` (`relay`) : joueur invisible ou fantôme, seule la fermeture est envoyée.
+- `KP_View.lua` (`View.update`) : une voile oubliée après 3 s n'est plus notée « fermée ».
+- `tests/sim_kp.lua` : cas g1, h2, h3, h4 et h5 ; `tests/sim_mp.lua` : étapes e2, l et m, et leurs mutations.
+- `tests/sim_kp.lua` : cas a2 (favori ou non, état, données, sang, saleté, humidité) et contrôle de la recette ;
+  11 mutations sur 11 attrapées. Le banc retrouve Umbrella dans le dépôt voisin, ou par la variable `UMBRELLA`.
+
+**Tests en jeu** (26/12/2026, jeu 42.23.0, banc de pz-modkit, filmés) :
+- ✅ serveur dédié, partie hébergée (l'invitée) et solo : parachute favori, saut de l'étage 25, voile ouverte favorite,
+  voile à replier favorite, repliée et toujours favorite, chez le joueur comme sur le serveur ; aucune erreur Lua ;
+- ✅ hors jeu : 30 scénarios solo et les 16 étapes multijoueur, jusqu'à 500 + 300 ms de latence ;
+- ✅ les trois modes (28/12/2026) : mort sous la voile au-dessus d'un fleuve, le corps est sur la rive avec toutes ses affaires (sur
+  le serveur dédié aussi au-dessus de la terre et dès l'ouverture) ; arme prise sous la voile avec un générateur dans les mains,
+  le générateur est au sol pour tous ;
+- ✅ serveur dédié : jeu du parachutiste figé 5 s en l'air, l'autre joueur le revoit ensuite ;
+- ✅ solo : voile ouverte enfilée assis en voiture, un seul refus en 6 s ;
+- ⏳ le sang et l'humidité, l'administrateur invisible et la voile ouverte en visant, vérifiés hors jeu seulement.
+
 ## 0.1.15 — 18/12/2026
 
 **Multijoueur : la voile d'un parachute de secours n'est plus fermée par un message en retard.** Enfiler un deuxième

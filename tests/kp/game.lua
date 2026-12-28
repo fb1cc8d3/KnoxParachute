@@ -42,6 +42,21 @@ function Item.m:setCondition(v) self._cond = v end
 function Item.m:hasModData() for _ in pairs(self._md) do return true end return false end
 function Item.m:getModData() return self._md end
 function Item.m:copyModData(t) for k, v in pairs(t) do self._md[k] = U.deepcopy(v) end end
+function Item.m:isFavorite() return self._fav == true end
+function Item.m:setFavorite(v)
+    if type(v) ~= "boolean" then error("setFavorite : booléen attendu", 2) end
+    self._fav = v
+end
+-- vêtements seulement (Clothing du jeu) : le sang et la saleté sont dans l'apparence, que synchWithVisual relit
+local function clothingOnly(self, what) if self._loc == nil then error(what .. " : pas un vêtement", 3) end end
+function Item.m:getWetness() clothingOnly(self, "getWetness"); return self._wet or 0 end
+function Item.m:setWetness(v) clothingOnly(self, "setWetness"); self._wet = v end
+function Item.m:getVisual() if self._loc == nil then return nil end return self._visual end
+function Item.m:synchWithVisual() clothingOnly(self, "synchWithVisual"); self._blood, self._dirt = self._visual._blood, self._visual._dirt end
+local Visual = Strict.class("ItemVisual")
+Game.Visual = Visual
+function Visual.m:copyBlood(from) self._blood = from._blood end
+function Visual.m:copyDirt(from) self._dirt = from._dirt end
 function Item.m:getBodyLocation() return self._loc end
 function Item.m:IsClothing() return self._loc ~= nil end
 
@@ -124,7 +139,9 @@ function Player.m:setFallTime(v) self._fallTime = v end
 function Player.m:isbFalling() return self._bFalling end
 function Player.m:setbFalling(v) self._bFalling = v == true end
 function Player.m:isDead() return self._dead end
-function Player.m:getVehicle() return nil end
+function Player.m:getVehicle() return self._vehicle end
+function Player.m:isInvisible() return self._invisible == true end
+function Player.m:isGhostMode() return self._ghost == true end
 function Player.m:isClimbing() return self._climbing end
 function Player.m:isAsleep() return false end
 function Player.m:isLocalPlayer() return self._kind == "local" end
@@ -150,6 +167,12 @@ function Player.m:clearVariable(k) self._vars[k] = nil end
 function Player.m:getVariableBoolean(k) local v = self._vars[k]; return v == true or v == "true" end
 function Player.m:setBlockMovement(v) self._block = v == true end
 function Player.m:isBlockMovement() return self._block end
+-- viser : la touche (_aimKey) n'est lue que si les commandes ne sont pas coupées (vraies règles du jeu 42.23.0)
+function Player.m:isAiming()
+    if self._aimKey ~= nil and not self._block then self._aim = self._aimKey end
+    return self._aim == true
+end
+function Player.m:nullifyAiming() self._aim = false end
 function Player.m:setIgnoreMovement(v) self._ignore = v == true end
 function Player.m:stopPlayerVoiceSound(name)
     if self._voice == name then self._voice = nil end
@@ -667,6 +690,8 @@ function Process:tick()
             H:sendPosition(self, lp)
         end
     end
+    -- le jeu annonce la mort dans IsoPlayer.postupdate, avant OnTick (mesuré avec les vraies classes, 42.23.0)
+    if lp and lp._dead and not lp._deathDone then lp._deathDone = true; self:fire("OnPlayerDeath", lp) end
     if self.isClient then
         for _, r in pairs(self.players) do
             if r._kind == "remote" and not r._gone and r._inWorld then self:updateRemote(r, dt) end
@@ -860,7 +885,10 @@ function Game.install(proc)
     g.getGameTime = function() return GameTime.new({ _proc = proc }) end
     g.getClimateManager = function() return Climate.new({ _proc = proc }) end
     g.SandboxVars = proc.sandbox
-    g.instanceof = function(o, c) return Strict.instanceof(o, c) end
+    g.instanceof = function(o, c)
+        if c == "Clothing" then return Strict.instanceof(o, "InventoryItem") and o._loc ~= nil end
+        return Strict.instanceof(o, c)
+    end
     g.Keyboard = { KEY_K = 37, KEY_E = 18, KEY_UP = 200, KEY_DOWN = 208, KEY_LEFT = 203, KEY_RIGHT = 205,
                    KEY_SPACE = 57, KEY_APOSTROPHE = 40 }
     g.ItemBodyLocation = Strict.static("ItemBodyLocation", { BACK = "base:back" }, proc.name)

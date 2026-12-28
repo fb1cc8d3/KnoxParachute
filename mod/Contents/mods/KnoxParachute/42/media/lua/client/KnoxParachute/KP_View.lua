@@ -175,7 +175,13 @@ function View.update()
             r.wind = KP.loopFollow(r.wind, "KP_Wind", x, y, z)
         end
     end
-    for _, id in ipairs(gone) do View.drop(id, false) end
+    for _, id in ipairs(gone) do
+        -- oubliée, pas fermée (0.1.16) : notée fermée, elle ne revenait plus quand ses positions reprenaient avec le
+        -- même numéro (le serveur n'en donne un nouveau qu'après 10 s), et le corps disparaissait jusqu'au sol
+        local closed = View.closed[id]
+        View.drop(id, false)
+        View.closed[id] = closed
+    end
     local keep = {}
     for _, c in ipairs(View.collapses) do
         if t - c.at < COLLAPSE_MS then table.insert(keep, c) end

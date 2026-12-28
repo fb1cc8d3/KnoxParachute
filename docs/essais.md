@@ -8,17 +8,18 @@ chaque essai vérifie et ce qui reste à voir. Commandes : [developper.md](devel
 
 Lua 5.5 (`/opt/homebrew/bin/lua`), jeu imité d'après le code du jeu 42.22.2.
 
-- **Solo** (`tests/sim_kp.lua`, scénarios dans `tests/kp/scen_sp.lua`) : 25 scénarios — saut du toit du parking
+- **Solo** (`tests/sim_kp.lua`, scénarios dans `tests/kp/scen_sp.lua`) : 30 scénarios — saut du toit du parking
   (ouverture environ 300 ms après le départ, 6,7 s de descente, impact 0), 7 cadences d'images (7 à 60), à-coups
   (images de 0,2 à 0,9 s), pilotage (2,5 cases/s au plus), murs et façade à la limite d'un morceau de carte, survol
   d'une maison plus basse, touches de secours, K gardée enfoncée, aucun message au sol, trop bas, mort en l'air,
+  favori, état, sang et humidité gardés (0.1.16),
   parachute retiré ou 2e parachute enfilé en plein vol, chute dure pendant l'ouverture, sauvegarde en l'air, eau,
   toit bas, option de vitesse (0,5 et 1,25), dessin 2D, lumière de la voile (cas j3 : toit avec une pièce dessous),
   pose (image fixe entre 0,50 et 0,60), butin et son option, scripts (objets, 2 recettes et 15 sacs, 3 sons, 9
   modèles de voile, objets du jeu vérifiés dans ses scripts), traductions (9 dossiers de langue, mêmes clés que EN,
   vouvoiement en français, `KP.VERSION` = `modversion` de `mod.info`), 5 nœuds d'animation ; syntaxe Kahlua et
   méthodes du jeu vérifiées dans Umbrella 42.22.
-- **Multijoueur** (`tests/sim_mp.lua`, scénarios dans `tests/kp/scen_mp.lua`) : 13 étapes — serveur + parachutiste
+- **Multijoueur** (`tests/sim_mp.lua`, scénarios dans `tests/kp/scen_mp.lua`) : 15 étapes — serveur + parachutiste
   + témoin + un 3e joueur à la tour, dans des environnements Lua séparés ; graines 1 à 11, latence 0 + 0, 150 + 100
   et 300 + 300 ms, et depuis la 0.1.15 jusqu'à 500 + 300 ms (les attentes du banc s'allongent avec la latence). Objet changé partout, témoin qui voit le parachutiste en l'air (hauteur et place, corps dessiné,
   pose, voile éclairée par un vrai sol du dehors), aucun dégât sur le serveur (vitesse de chute de sa copie ≤ 0,08
