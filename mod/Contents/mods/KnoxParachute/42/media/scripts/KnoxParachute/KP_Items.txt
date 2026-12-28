@@ -21,6 +21,8 @@
     lu (ScriptManager.createClothingItemMap : HashMap.put, le dernier gagne). Les zombies dont la tenue porte le
     sac ALICE (Camper, ArmyCamoDesert, TutorialDad) lâchaient alors un parachute prêt à servir au lieu du sac.
     Poids : 6 (porté : x 0,3 = 1,8, defines.lua EquippedOrWornEncumbranceMultiplier) ; en vrac : 7.
+    AttachmentReplacement = Bag (0.1.17), comme les sacs à dos du jeu : une arme rangée dans le dos se pose par-dessus le
+    sac (ISHotbarAttachDefinition), au lieu de le traverser.
     Icônes : media/textures/Item_KP_*.png (make_assets.py).
 */
 module KnoxParachute
@@ -34,6 +36,7 @@ module KnoxParachute
         Weight = 6.0,
         Icon = KP_Parachute,
         BodyLocation = base:back,
+        AttachmentReplacement = Bag,
         BloodLocation = Bag,
         CanHaveHoles = false,
         ClothingItem = KP_ParachutePack,
@@ -52,6 +55,7 @@ module KnoxParachute
         Weight = 6.0,
         Icon = KP_ParachuteDeployed,
         BodyLocation = base:back,
+        AttachmentReplacement = Bag,
         BloodLocation = Bag,
         CanHaveHoles = false,
         ClothingItem = KP_ParachutePack,

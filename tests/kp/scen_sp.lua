@@ -412,6 +412,17 @@ SC[#SC + 1] = { "g1", "mort en l'air au-dessus de l'eau : le corps est posé sur
     H:check(lp._z < 0.01 and lp._x < 12700 and lp._x > 12690, "corps dans l'eau ou en l'air : " .. lp._x .. " z " .. lp._z)
 end }
 
+SC[#SC + 1] = { "g3", "mort en l'air au milieu d'un large fleuve (plus de 8 cases de la rive) : le corps est posé sur la berge (0.1.17)", function(o)
+    local H, proc, lp = newSP(o)
+    lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
+    H:check(H:runUntil(function() return lp._vars.KP_Canopy == true and lp._z < 6 end, 10), "pas d'ouverture")
+    H.world.water = { x1 = 12700, x2 = 12770, y1 = 1900, y2 = 2050 }
+    lp._x, lp._y = 12725.5, 1975.5                           -- 26 cases d'eau à l'ouest, davantage ailleurs
+    lp._dead = true
+    H:run(0.1)
+    H:check(lp._z < 0.01 and lp._x < 12700 and lp._x > 12690, "corps resté sur l'eau : " .. lp._x .. " z " .. lp._z)
+end }
+
 SC[#SC + 1] = { "g2", "parachute retiré du dos en plein vol : la voile disparaît, chute normale du jeu", function(o)
     local H, proc, lp = newSP(o)
     lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }

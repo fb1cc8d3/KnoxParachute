@@ -11,7 +11,7 @@ Un parachute à porter sur le dos : vous sautez du toit d'un immeuble, la voile 
 touches de déplacement et vous vous posez sans une égratignure. On le trouve, rarement, dans le matériel de l'armée,
 ou on le coud avec un sac à dos et quelques objets du jeu.
 
-Version **0.1.16** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `KnoxParachute` · Workshop : [3851407334](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334)
+Version **0.1.17** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `KnoxParachute` · Workshop : [3851407334](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334)
 
 <!-- in-game animation: coming -->
 
@@ -131,7 +131,7 @@ Le parachute a trois états, trois objets :
    l'enjambe et tombe. Avancer dans le vide depuis un bord sans rambarde est souvent refusé par le jeu, comme s'il y
    avait un mur invisible.
 4. **La voile s'ouvre** toute seule environ 0,3 s après le départ : « Voile ouverte ! ». Si l'ouverture automatique
-   est coupée, appuyez sur **K** pendant la chute (à partir de 1,5 étage de vide ; plus bas, « Trop bas pour ouvrir
+   est coupée, appuyez sur **K** pendant la chute (à partir de 1,5 étage de vide, davantage si vous tombez vite ; plus bas, « Trop bas pour ouvrir
    le parachute » et vous tombez normalement).
 5. **Dirigez-vous** avec les touches de déplacement habituelles (avant = haut de l'écran). Sans touche, la voile
    avance lentement droit devant. Les murs à votre hauteur vous arrêtent ; vous passez au-dessus des clôtures, des

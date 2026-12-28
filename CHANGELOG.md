@@ -2,6 +2,34 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.17 — 28/12/2026
+
+**Mort sous la voile au milieu d'un grand fleuve** : le corps n'était ramené sur la berge qu'à moins de 8 cases ; plus loin, il
+finissait au fond de l'eau, hors de portée. La berge est maintenant cherchée jusqu'à 60 cases. Pareil pour un objet lourd
+lâché sous la voile.
+
+**La touche choisie pour ouvrir la voile ne se perd plus.** Il suffisait d'ouvrir les Options du jeu quand le mod n'était pas
+actif (au menu principal, dans une partie ou sur un serveur sans lui) et de cliquer sur *Accepter* : elle revenait à K. C'est un
+défaut du jeu, qui touche tous les mods ; le parachute garde maintenant sa propre copie.
+
+**Hauteur pour ouvrir à la touche** : l'infobulle annonçait 1,5 étage. C'est davantage après une longue chute libre (environ 3
+étages) : elle le dit, et le README aussi.
+
+**Une arme rangée dans le dos traversait le sac du parachute.** Elle se pose maintenant par-dessus, comme avec un sac à dos du
+jeu. Et comme avec lui, une guitare ne tient plus dans le dos avec un parachute.
+
+- `KP_Items.txt` : `AttachmentReplacement = Bag` sur le parachute plié et ouvert.
+- Quand on accepte les Options sans le mod, le jeu (42.23) vide `ModOptions.ini` si aucun mod actif n'a de réglages
+  (`MainOptions` ne l'a alors pas lu) ; sinon il y recolle les lignes des mods inactifs sans fin de ligne, et ne sait plus les
+  relire. `KP_Client.lua` (`readOptions`, `keepOptions`) garde sa propre copie, `KnoxParachute_options.ini`, et relit les deux avant le jeu. Essai : `tests/sim_reglages.lua`.
+- `KP_Core.lua` (`KP.landAway`, `KP.bodySpot`) : recherche à 8 cases, puis à 60. Scénario `g3` de `tests/kp/scen_sp.lua` (31
+  scénarios).
+- Essais en jeu ✅ (28/12/2026, jeu 42.23.0, banc de pz-modkit, filmés) : tué sous la voile au milieu du fleuve, à une trentaine de
+  cases de la rive, en solo, sur serveur dédié et en partie hébergée : corps et affaires sur la berge, au même endroit pour
+  le serveur et les joueurs. Solo : la touche choisie, Options acceptées sans le mod (`ModOptions.ini` tombe à 0 octet), puis
+  retour avec le mod : elle est là. Fusil rangé dans le dos, parachute plié, dans les trois modes : posé sur le côté du sac, à la même
+  attache qu'avec le sac ALICE du jeu (avec la 0.1.16, il traversait le sac).
+
 ## 0.1.16 — 28/12/2026
 
 **Le parachute garde son étoile de favori.** Mis en favori, il ne l'était plus après un saut : le mod échange trois

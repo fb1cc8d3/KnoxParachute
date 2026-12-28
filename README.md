@@ -10,7 +10,7 @@ pavement.*
 A parachute you wear on your back: step off a rooftop, the canopy opens, steer with your movement keys and land
 without a scratch. Find one, rarely, in army gear, or sew your own from a backpack and a few everyday items.
 
-Version **0.1.16** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `KnoxParachute` · Workshop:
+Version **0.1.17** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `KnoxParachute` · Workshop:
 [3851407334](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334)
 
 <!-- in-game animation: coming -->
@@ -129,7 +129,7 @@ The parachute has three states, as three items:
 3. **Jump**: facing the railing, **hold the Interact key (E) for half a second**: your character climbs over and
    falls. Walking off an edge with no railing is often refused by the game, as if there were an invisible wall.
 4. **The canopy opens** by itself about 0.3 s after you leave the edge: "Canopy open!". With automatic opening off,
-   press **K** while falling (from 1.5 floors of air; any lower, you get "Too low to open the parachute" and fall
+   press **K** while falling (from 1.5 floors of air, more if you are falling fast; any lower, you get "Too low to open the parachute" and fall
    normally).
 5. **Steer** with your usual movement keys (forward = top of the screen). With no key held, the canopy drifts slowly
    straight ahead. Walls at your height stop you; you sail over fences, lower houses and the water's edge. Near the

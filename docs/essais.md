@@ -8,7 +8,7 @@ chaque essai vérifie et ce qui reste à voir. Commandes : [developper.md](devel
 
 Lua 5.5 (`/opt/homebrew/bin/lua`), jeu imité d'après le code du jeu 42.22.2.
 
-- **Solo** (`tests/sim_kp.lua`, scénarios dans `tests/kp/scen_sp.lua`) : 30 scénarios — saut du toit du parking
+- **Solo** (`tests/sim_kp.lua`, scénarios dans `tests/kp/scen_sp.lua`) : 31 scénarios — saut du toit du parking
   (ouverture environ 300 ms après le départ, 6,7 s de descente, impact 0), 7 cadences d'images (7 à 60), à-coups
   (images de 0,2 à 0,9 s), pilotage (2,5 cases/s au plus), murs et façade à la limite d'un morceau de carte, survol
   d'une maison plus basse, touches de secours, K gardée enfoncée, aucun message au sol, trop bas, mort en l'air,

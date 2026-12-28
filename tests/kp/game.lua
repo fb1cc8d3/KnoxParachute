@@ -442,7 +442,7 @@ end
 
 local EVENTS = {
     "OnTick", "OnTickEvenPaused", "OnPlayerUpdate", "OnCreatePlayer", "OnPlayerDeath", "OnKeyPressed",
-    "OnKeyStartPressed", "OnPreUIDraw", "OnPostUIDraw", "RenderOpaqueObjectsInWorld", "OnGameStart", "OnGameBoot",
+    "OnKeyStartPressed", "OnPreUIDraw", "OnPostUIDraw", "RenderOpaqueObjectsInWorld", "OnGameStart", "OnMainMenuEnter", "OnGameBoot",
     "OnInitGlobalModData", "OnClientCommand", "OnServerCommand", "OnServerStarted", "OnPreDistributionMerge",
     "OnPostDistributionMerge", "OnClothingUpdated", "OnFillWorldObjectContextMenu", "OnFillInventoryObjectContextMenu",
     "EveryOneMinute", "EveryTenMinutes", "OnSave", "OnLoad", "OnPlayerGetDamage", "OnConnected", "OnDisconnect",
@@ -978,6 +978,8 @@ function Game.install(proc)
 
     -- ---------------------------------------------------------- jeu d'un joueur (et solo)
     g.isKeyDown = function(k) return proc.keys[k] == true end
+    g.getFileReader = function() return nil end   -- ModOptions.ini : voir sim_reglages.lua
+    g.getFileWriter = function() return nil end
     g.PZAPI = { ModOptions = Strict.static("ModOptions", { create = function(self, id, name)
         return Strict.static("ModOptions.options", {
             addKeyBind = function(_, kid, kname, key, tip)

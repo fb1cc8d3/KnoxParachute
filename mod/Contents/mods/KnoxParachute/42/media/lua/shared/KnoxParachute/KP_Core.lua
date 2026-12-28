@@ -19,7 +19,7 @@ require "KnoxParachute/KP_CanopyData"
 KnoxParachute = KnoxParachute or {}
 local KP = KnoxParachute
 
-KP.VERSION = "0.1.16"
+KP.VERSION = "0.1.17"
 KP.NET = "KnoxParachute"        -- nom de « module » de nos messages réseau
 KP.MODDATA = "KnoxParachute"
 
@@ -247,6 +247,7 @@ end
 
 -- ---------------------------------------------------------------- l'eau (0.1.16 : ici, pour le serveur aussi)
 local WATER_R = 8               -- la terre cherchée à moins de 8 cases
+local WATER_FAR = 60            -- 0.1.17 : pour un corps ou un objet lourd, aussi loin que la carte chargée (cherché une seule fois)
 -- La case de sol sous (x, y) à l'étage fz est-elle de l'eau ?
 function KP.isWater(x, y, fz)
     local sq = getCell():getGridSquare(math.floor(x), math.floor(y), fz)
@@ -255,13 +256,14 @@ end
 
 -- Près du sol au-dessus de l'eau (on risquerait d'y rester coincé, recherche 01 § 4) : la terre la plus
 -- proche (à moins de 8 cases), vers laquelle la voile glisse toute seule. nil s'il n'y a que de l'eau.
-function KP.landAway(x, y, fz)
+function KP.landAway(x, y, fz, r)
     local cell = getCell()
     local best, bestD = nil, 1e9
-    for dy = -WATER_R, WATER_R do
-        for dx = -WATER_R, WATER_R do
+    r = r or WATER_R
+    for dy = -r, r do
+        for dx = -r, r do
             local d = dx * dx + dy * dy
-            if d < bestD and d <= WATER_R * WATER_R then
+            if d < bestD and d <= r * r then
                 local sq = cell:getGridSquare(math.floor(x) + dx, math.floor(y) + dy, fz)
                 if sq and not sq:isWaterSquare() and sq:TreatAsSolidFloor() then
                     best, bestD = { x = math.floor(x) + dx + 0.5, y = math.floor(y) + dy + 0.5 }, d
@@ -282,7 +284,7 @@ function KP.bodySpot(player)
         local sq = cell:getGridSquare(math.floor(x), math.floor(y), lz)
         if sq and sq:TreatAsSolidFloor() then fz = lz; break end
     end
-    local land = KP.isWater(x, y, fz) and KP.landAway(x, y, fz)
+    local land = KP.isWater(x, y, fz) and (KP.landAway(x, y, fz) or KP.landAway(x, y, fz, WATER_FAR))
     if land then x, y = land.x, land.y end
     return x, y, fz
 end

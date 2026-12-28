@@ -25,6 +25,7 @@ jeu et contrôles.
 | `media/sound/` | sons synthétisés (générés) |
 | `make_canopy.py`, `make_assets.py` | génèrent la voile 3D, ses images 2D, les icônes, l'affiche, les sons et des images de `docs/images/` |
 | `tests/sim_kp.lua`, `tests/sim_mp.lua`, `tests/kp/` | bancs d'essai hors jeu (solo, multijoueur) |
+| `tests/sim_reglages.lua` | (0.1.17) la touche retrouvée dans un `ModOptions.ini` collé par le jeu |
 | `dev/pose_anim.py` | pose d'une animation du jeu (fichier `.x`) : mains, coudes, vue par la caméra du jeu ; recherche des poses bras levés |
 | `docs/` | documentation technique ([index](README.md)) |
 

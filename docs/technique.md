@@ -205,7 +205,8 @@ se gonfler ; à l'atterrissage, elle retombe (les images d'ouverture à l'envers
 À moins de 4 étages du sol, si le sol dessous est de l'eau (`isWaterSquare`), la voile file vers la terre la plus
 proche (8 cases au plus) : se poser dans l'eau peut bloquer le personnage (recherche 01 § 4 ; le jeu refuse tout pas
 qui entre dans une case d'eau ou en sort, `CalculateCollide`, ce qui bloquait cette fuite en 0.1.0). Les grandes
-étendues d'eau (pas de terre à 8 cases) ne sont pas traitées à part.
+étendues d'eau (pas de terre à 8 cases) ne sont pas traitées à part. Un corps ou un objet lourd, lui, est ramené sur la
+berge la plus proche jusqu'à 60 cases (`KP.bodySpot`, 0.1.17) : personne n'irait le chercher au fond.
 
 ## Parachute changé en l'air
 

@@ -55,10 +55,56 @@ local CLOSE_H = 0.3             -- pilotage : à moins de 0,3 étage au-dessus d
 local RAIL_H = 0.45             -- une rambarde (environ 1 m) arrête le parachutiste à moins de 0,45 étage au-dessus de son sol
 local WALL_GAP = 0.02           -- arrêté par un mur : on s'arrête à 2 cm de lui
 
+-- 0.1.17 : le jeu (42.23) perd les réglages des mods qui ne sont pas actifs quand on accepte ses Options. ModOptions.ini est vidé
+-- si aucun mod actif n'a de réglages (MainOptions ne l'a alors pas lu) ; sinon leurs lignes sont collées en une seule, qu'il
+-- ne sait plus relire. Le mod garde donc sa copie. Il relit les deux avant le jeu ; une ligne saine, que le jeu lit ensuite,
+-- l'emporte.
+local OWN_FILE = "KnoxParachute_options.ini"
+
+local function optionHead(options, option)
+    return option.type .. "|" .. options.modOptionsID .. "|" .. option.id .. "|"
+end
+
+local function readOptions(options)
+    for _, name in ipairs({ "ModOptions.ini", OWN_FILE }) do
+        local file = getFileReader(name, false)
+        local line = file and file:readLine()
+        local found = {}
+        while line do
+            for _, option in ipairs(options.data or {}) do
+                local _, last = string.find(line, optionHead(options, option), 1, true)
+                local digits = last and not found[option.id] and string.match(string.sub(line, last + 1), "^%d+")
+                if digits then
+                    found[option.id] = true
+                    option.key = tonumber(digits)
+                end
+            end
+            line = file:readLine()
+        end
+        if file then file:close() end
+    end
+end
+
+-- La copie : à chaque « Accepter », et au début d'une partie ou au menu, une fois ModOptions.ini lu par le jeu.
+local function keepOptions(options)
+    local file = getFileWriter(OWN_FILE, true, false)
+    if not file then return end
+    for _, option in ipairs(options.data or {}) do
+        local value = option.element and option.element.keyCode or option.key
+        file:write(optionHead(options, option) .. tostring(value) .. "\r\n")
+    end
+    file:close()
+end
+
 -- Touche d'ouverture (Options > Mods > Knox Parachute). K est libre dans le jeu 42.22 (keyBinding.lua :
 -- aucune action du jeu n'utilise K).
 local options = PZAPI.ModOptions:create("KnoxParachute", getText("UI_KP_ModOptions"))
 Client.keyOpen = options:addKeyBind("open", getText("UI_KP_KeyOpen"), Keyboard.KEY_K, getText("UI_KP_KeyOpen_tooltip"))
+readOptions(options)
+options.apply = keepOptions
+local function keepNow() keepOptions(options) end
+Events.OnMainMenuEnter.Add(keepNow)
+Events.OnGameStart.Add(keepNow)
 
 Client.c = nil                  -- la voile ouverte de ce joueur (nil = pas de voile) : voir Client.open
 Client.collapse = nil           -- voile qui retombe après l'atterrissage : { x, y, z, hx, hy, at }
