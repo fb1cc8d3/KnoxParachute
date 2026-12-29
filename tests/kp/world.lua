@@ -76,6 +76,8 @@ function W:baseKind(x, y, z)
     local b = self:buildingAt(x, y)
     if z == 0 then
         if b then return "room" end
+        local d = self.deck                    -- ponton, ou plancher bâti sur l'eau : de l'eau ET un sol, on y marche (mesuré en jeu)
+        if d and x >= d.x1 and x <= d.x2 and y >= d.y1 and y <= d.y2 then return "deck" end
         return self:isWater(x, y) and "water" or "ground"
     end
     if b and z < b.top then return "room" end
@@ -140,10 +142,16 @@ function Square.m:getCell() return self._cell end
 -- sol plein : sol, eau (on se pose dessus), pièces et toits plats (IsoGridSquare.TreatAsSolidFloor)
 function Square.m:TreatAsSolidFloor()
     local k = self._kind
-    return k == "ground" or k == "water" or k == "room" or k == "roof"
+    return k == "ground" or k == "water" or k == "deck" or k == "room" or k == "roof"
 end
 function Square.m:isSolidFloor() return self:TreatAsSolidFloor() end
-function Square.m:isWaterSquare() return self._kind == "water" end
+function Square.m:isWaterSquare() return self._kind == "water" or self._kind == "deck" end
+function Square.m:hasFloorOverWater() return self._kind == "deck" end
+-- IsoGridSquare.isFree(false) : rien qui gêne ; faux sur l'eau (mesuré en jeu, 42.23)
+function Square.m:isFree(bodies)
+    if bodies ~= false then error("isFree(false) attendu dans le banc", 2) end
+    return self:TreatAsSolidFloor() and self._kind ~= "water"
+end
 function Square.m:isOutside() return self._kind ~= "room" end
 -- IsoGridSquare.isInARoom : case d'une pièce (getRoom, ou pièce construite par un joueur)
 function Square.m:isInARoom() return self._kind == "room" end

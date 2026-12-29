@@ -19,7 +19,7 @@ require "KnoxParachute/KP_CanopyData"
 KnoxParachute = KnoxParachute or {}
 local KP = KnoxParachute
 
-KP.VERSION = "0.1.19"
+KP.VERSION = "0.1.20"
 KP.NET = "KnoxParachute"        -- nom de « module » de nos messages réseau
 KP.MODDATA = "KnoxParachute"
 
@@ -249,9 +249,19 @@ end
 local WATER_R = 8               -- la terre cherchée à moins de 8 cases
 local WATER_FAR = 60            -- 0.1.17 : pour un corps ou un objet lourd, aussi loin que la carte chargée (cherché une seule fois)
 -- La case de sol sous (x, y) à l'étage fz est-elle de l'eau ?
+-- 0.1.20 : un ponton, un plancher bâti sur l'eau, est pour le jeu de l'eau ET un sol (hasFloorOverWater) : on y marche, ce
+-- n'est pas de l'eau (essai du 28/12/2026 : posé sur sa plateforme, le joueur était emmené 16 cases plus loin). Un rocher seul
+-- au milieu de l'eau a la même marque, mais aucune case à côté où aller : on y serait coincé, il compte comme de l'eau.
 function KP.isWater(x, y, fz)
-    local sq = getCell():getGridSquare(math.floor(x), math.floor(y), fz)
-    return sq ~= nil and sq:isWaterSquare()
+    local cell, fx, fy = getCell(), math.floor(x), math.floor(y)
+    local sq = cell:getGridSquare(fx, fy, fz)
+    if not sq or not sq:isWaterSquare() then return false end
+    if not sq:hasFloorOverWater() then return true end
+    for i = 0, 3 do
+        local near = cell:getGridSquare(fx + (i == 0 and 1 or i == 1 and -1 or 0), fy + (i == 2 and 1 or i == 3 and -1 or 0), fz)
+        if near and near:TreatAsSolidFloor() and (near:hasFloorOverWater() or not near:isWaterSquare()) then return false end
+    end
+    return true
 end
 
 -- Près du sol au-dessus de l'eau (on risquerait d'y rester coincé, recherche 01 § 4) : la terre la plus
@@ -272,6 +282,29 @@ function KP.landAway(x, y, fz, r)
         end
     end
     return best
+end
+
+-- 0.1.20 : la case où mener quelqu'un posé sur l'eau : la plus proche à r cases au plus, sèche, dehors et libre. Par anneaux, du
+-- plus près au plus loin ; isFree d'abord : faux sur l'eau, il épargne les autres questions. Son centre, ou nil.
+function KP.shore(x, y, r)
+    local cell = getCell()
+    local cx, cy = math.floor(x), math.floor(y)
+    local best, bestD = nil, nil
+    local function try(dx, dy)
+        local sq = cell:getGridSquare(cx + dx, cy + dy, 0)
+        if sq and sq:isFree(false) and not sq:isWaterSquare() and sq:isOutside() and sq:TreatAsSolidFloor() then
+            local d = dx * dx + dy * dy
+            if not bestD or d < bestD then best, bestD = sq, d end
+        end
+    end
+    for ring = 1, r do
+        for i = -ring, ring do
+            try(i, -ring); try(i, ring)
+            if i > -ring and i < ring then try(-ring, i); try(ring, i) end
+        end
+        if best then return best:getX() + 0.5, best:getY() + 0.5 end
+    end
+    return nil
 end
 
 -- 0.1.16 : où poser le corps d'un mort sous la voile : x, y, étage du premier vrai sol sous lui ; à terre si c'est de l'eau.

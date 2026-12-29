@@ -369,6 +369,55 @@ return function(o)
     H:check(back(la3) == nil and has(Game.invTypes(la3), USED), "A3 : la voile n'est pas devenue « à replier »")
     ok("g", string.format("(revenu à l'étage %d, reposé au sol)", sz))
 
+    -- ------------------------------------------------------------ g'. reconnexion en l'air au-dessus de l'eau (0.1.20)
+    step("g2", "alice revient en l'air au milieu d'un fleuve : reposée sur l'eau, menée à la rive par bonds, coupée en chemin, menée au sec à son retour")
+    local dry0, wet0 = H.world.water, { x1 = 12600, x2 = 12655, y1 = 1890, y2 = 1960 }
+    H:disconnect(A3)
+    H:run(1)
+    H.world.water = wet0
+    for _, P in ipairs({ S, B }) do for _, sq in pairs(P.cell._squares) do                  -- cases déjà lues par le serveur et B
+        if sq._z == 0 and sq._kind == "ground" and H.world:isWater(sq._x, sq._y) then sq._kind = "water"; sq._wasGround = true end
+    end end
+    local A4, la4 = H:connect("A4", { id = 6, user = "alice", x = 12634.5, y = 1925.5, z = sz, worn = { [BACK] = OPEN } })
+    local jump, px, pt, hops = 0, nil, nil, 0
+    local function watch()
+        if px and math.abs(la4._x - px) > 1 then
+            hops = hops + 1; jump = math.max(jump, math.abs(la4._x - px))
+            H:check(not pt or H.now - pt > 1400, "deux bonds en " .. (pt and H.now - pt or 0) .. " ms")
+            pt = H.now
+        end
+        px = la4._x
+    end
+    H:check(H:runUntil(function() watch() return hops == 1 end, 8), "A4 : reste au milieu de l'eau : x " .. la4._x .. " z " .. la4._z, H:context())
+    H:check(la4._z < 0.01 and la4._x > 12640 and la4._x < 12655, "A4 : premier bond : x " .. la4._x .. " z " .. la4._z)
+    H:run(0.6)
+    H:check(S.players[6]._md.KP_wet == true, "serveur : A4 en chemin vers la rive, pas noté")
+    local mx, md = la4._x, S.players[6]._md                          -- coupée ici : le personnage revient avec les données du serveur
+    H:disconnect(A4)
+    H:run(1)
+    local A5, la5 = H:connect("A5", { id = 7, user = "alice", x = mx, y = 1925.5, z = 0, worn = {}, md = md })
+    H:run(12)
+    H:check(la5._x > 12656 and la5._x < 12658, "A5 : pas menée à la rive : x " .. la5._x)
+    H:check(la5._md.KP_wet == nil and S.players[7]._md.KP_wet == nil, "A5 : au sec, toujours notée sur l'eau")
+    H:check(jump <= 10.01, "bond de " .. jump .. " cases")
+    H:check(#S.players[7]._damage == 0, "A5 : dégâts")
+    la5._walk = { x = la5._x + 4, y = la5._y, speed = 3 }
+    local wx0 = la5._x
+    H:run(2)
+    H:check(la5._x > wx0 + 3, "A5 : ne peut pas marcher : x " .. la5._x)
+    H:disconnect(A5)
+    H:run(1)
+    -- en jeu (serveur dédié 42.23.0), le personnage est revenu déjà posé, à l'étage 0, la voile ouverte sur le dos
+    local A6, la6 = H:connect("A6", { id = 8, user = "alice", x = 12650.5, y = 1925.5, z = 0, worn = { [BACK] = OPEN } })
+    H:run(5)
+    H:check(la6._x > 12656 and la6._x < 12658, "A6 : revenue déjà posée sur l'eau, laissée dessus : x " .. la6._x)
+    H:check(la6._worn[BACK] == nil, "A6 : voile toujours ouverte sur le dos")
+    H:disconnect(A6)
+    H.world.water = dry0
+    for _, P in ipairs({ S, B }) do for _, sq in pairs(P.cell._squares) do if sq._wasGround then sq._kind = "ground" end end end
+    H:run(1)
+    ok("g2")
+
     -- ------------------------------------------------------------ h. longue chute libre, puis K
     step("h", "C (ouverture automatique coupée) tombe 2,5 s du toit de la tour (z = 26) puis appuie sur K : le serveur, dont la copie est en retard et à l'étage entier, accepte (revue 0.1.0 § 3)")
     local C, lc = H:connect("C", { id = 5, user = "carol", x = TOWER.x, y = TOWER.y, z = TOWER.z, worn = { [BACK] = PACKED } })
@@ -429,6 +478,36 @@ return function(o)
     H:check(lc._vars.KP_Canopy == false and not lc._block, "C : pose ou blocage pas retirés après le refus")
     H:check(C.env.KnoxParachute.Client.refused == nil, "C : toujours « refusé » une fois au sol (plus d'ouverture automatique ?)")
     ok("i", string.format("(%d demande, %d refus, son %d fois)", opens, refusals, openSounds))
+
+    -- ------------------------------------------------------------ i2. refus en pleine chute, puis K
+    step("i2", "refus en pleine chute, puis K : la voile se rouvre tout de suite, sans dégâts (jusqu'à la 0.1.19 : 3 s d'attente, le sol avant)")
+    for n = #lc._inv._items, 1, -1 do if lc._inv._items[n] == fake then table.remove(lc._inv._items, n) end end
+    lc._worn[BACK] = nil
+    local p0 = H:newItem(S, PACKED)
+    table.insert(sc._inv._items, p0)
+    H.net:post(S, C, "invadd", { iid = p0._id, ft = PACKED })
+    sc:setWornItem(BACK, p0)
+    settle(0.5)
+    H:check(back(lc) == PACKED, "C n'a pas reçu son parachute plié")
+    H:teleport(C, TOWER.x, TOWER.y, TOWER.z)
+    H:run(0.6)
+    sc._worn[BACK] = nil                                     -- le serveur ne le voit plus, le temps d'un refus
+    local CC, i2Damage = C.env.KnoxParachute.Client, #H.fallDamage
+    lc._walk = { x = TOWER_EDGE.x, y = TOWER_EDGE.y, speed = 3 }
+    H:check(H:runUntil(function() return CC.refused ~= nil end, 5), "C : pas de refus", H:context())
+    sc._worn[BACK] = p0
+    local r0, again = H.now, nil
+    H:runUntil(function()
+        H:press(C, KEY_K)
+        H:run(0.1)
+        if CC.c then again = H.now - r0 end
+        return again ~= nil or lc._z < 0.02
+    end, 8)
+    H:check(again ~= nil and again <= 1000, "C : voile pas rouverte par K après le refus : " .. tostring(again), H:context())
+    H:check(H:runUntil(function() return lc._vars.KP_Canopy == false end, 40), "C ne s'est pas posé", H:context())
+    H:run(4)
+    H:check(#H.fallDamage == i2Damage, "dégâts de chute de C après un refus puis K : " .. U.dump(H.fallDamage))
+    ok("i2", string.format("(rouverte %d ms après le refus)", again))
 
     -- ------------------------------------------------------------ j. 2e parachute enfilé en l'air
     step("j", "C enfile un 2e parachute plié sous la voile : la voile se ferme (chez C et sur le serveur), le 2e s'ouvre et sert (revue 0.1.0 § 6)")

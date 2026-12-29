@@ -30,6 +30,8 @@ Game.NODMG = 2.236
 Game.LETHAL = 5.917
 local GRAV, FALL, NODMG = Game.GRAV, Game.FALL, Game.NODMG
 local floor = math.floor
+-- IsoMovingObject garde x, y, z en « float » : 12614,9996 y devient 12615 (un mur traversé, corrigé en 0.1.20)
+local function F(v) return (string.unpack("f", string.pack("f", v))) end
 
 -- ---------------------------------------------------------------- objets d'inventaire
 local Item = Strict.class("InventoryItem")
@@ -104,17 +106,17 @@ function Game.newPlayer(proc, spec, kind)
     return p
 end
 
-function Player.m:getX() return self._x end
-function Player.m:getY() return self._y end
-function Player.m:getZ() return self._z end
-function Player.m:setX(v) self._x = v; self._nx = v end
-function Player.m:setY(v) self._y = v; self._ny = v end
+function Player.m:getX() return F(self._x) end
+function Player.m:getY() return F(self._y) end
+function Player.m:getZ() return F(self._z) end
+function Player.m:setX(v) v=F(v); self._x = v; self._nx = v end
+function Player.m:setY(v) v=F(v); self._y = v; self._ny = v end
 function Player.m:setZ(v)
     if type(v) ~= "number" or v ~= v then error("setZ : nombre attendu", 2) end
-    self._z = math.max(-32, math.min(31, v)); self._lz = self._z           -- IsoMovingObject.setZ appelle setLastZ
+    self._z = F(math.max(-32, math.min(31, v))); self._lz = self._z           -- IsoMovingObject.setZ appelle setLastZ
 end
-function Player.m:setLastX(v) self._lx = v end
-function Player.m:setLastY(v) self._ly = v end
+function Player.m:setLastX(v) self._lx = F(v) end
+function Player.m:setLastY(v) self._ly = F(v) end
 function Player.m:setLastZ(v) self._lz = v end
 -- IsoMovingObject.setCurrentSquareFromPosition() (jar 42.22.2) : la case (x, y, z), sinon la première qui existe en
 -- dessous ; setCurrent. 0.1.10 : appelé par KP_View.lua sur la copie d'un parachutiste distant.
@@ -129,10 +131,10 @@ function Player.m:setCurrentSquareFromPosition()
     self._curSqSet = sq
     self._curSqCalls = (self._curSqCalls or 0) + 1
 end
-function Player.m:getLastFallSpeed() return self._lfs end
+function Player.m:getLastFallSpeed() return F(self._lfs) end
 function Player.m:setLastFallSpeed(v)
     if type(v) ~= "number" or v ~= v then error("setLastFallSpeed : nombre attendu", 2) end
-    self._lfs = v
+    self._lfs = F(v)
 end
 function Player.m:getFallTime() return self._fallTime end
 function Player.m:setFallTime(v) self._fallTime = v end
@@ -212,9 +214,9 @@ function Player.m:getHeightAboveFloor()
     local x, y = floor(self._x), floor(self._y)
     for lz = cur._z, 0, -1 do
         local sq = cell:getGridSquare(x, y, lz)
-        if sq and sq:TreatAsSolidFloor() then return self._z - lz end
+        if sq and sq:TreatAsSolidFloor() then return F(self._z - lz) end
     end
-    return self._z
+    return F(self._z)
 end
 
 -- objets portés
@@ -346,6 +348,7 @@ function Game.postupdate(p)
             proc.stats.collisions = proc.stats.collisions + 1
         end
     end
+    nx, ny = F(nx), F(ny); p._z = F(p._z)
     p._x, p._y = nx, ny
     p._nx, p._ny = nx, ny
     p._curSq = descend(cell, nx, ny, p._z)                          -- findCurrentGridSquare
@@ -417,7 +420,7 @@ function Core.m:getScreenHeight() return 1080 end
 function Core.m:getOptionSoundVolume() return 8 end
 
 local GameTime = Strict.class("GameTime")
-function GameTime.m:getTimeDelta() return self._proc.frameDt end
+function GameTime.m:getTimeDelta() return F(self._proc.frameDt) end
 function GameTime.m:getWorldAgeHours() return 100 + self._proc.H.now / 1000 / 150 end
 
 local Climate = Strict.class("ClimateManager")

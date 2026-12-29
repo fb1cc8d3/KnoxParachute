@@ -2,6 +2,35 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.1.20 — 28/12/2026
+
+- **Sous la voile, on traversait les murs.** En tenant la direction d'une façade tournée vers l'ouest ou le nord, on passait dans l'immeuble au
+  bout d'une seconde. On reste maintenant dehors, comme contre les deux autres façades.
+- **À plusieurs, quand le serveur refusait l'ouverture** (très mauvaise connexion, serveur figé quelques secondes), **la touche K ne
+  répondait plus pendant 3 secondes** : on touchait le sol avant, même du dernier étage. Elle rouvre maintenant après une demi-seconde.
+- **Posé sur un fleuve, on ne pouvait plus bouger**, même à une case de la rive : le jeu ne laisse pas sortir à pied d'une case d'eau.
+  Vous êtes maintenant mis sur la rive la plus proche, jusqu'à 45 cases, aussi après une reconnexion en plein vol.
+- **La voile fuyait les pontons** et les planchers bâtis sur l'eau : elle filait vers la terre sans suivre vos touches. On peut maintenant
+  s'y poser, et on y reste.
+- **Un objet lourd lâché sous la voile au-dessus d'un fleuve** (groupe électrogène, enclume) finissait encore dans l'eau sur un serveur. Il va
+  maintenant sur la rive, jusqu'à 60 cases.
+
+### Technique
+- `Client.slide` : la case visée est lue 2 cm plus loin que la position, vers le mur. Le jeu garde une position en « float » : 12614,9996 y devient
+  12615, la case derrière le mur, que le mod n'avait pas contrôlée. Le banc hors jeu garde maintenant les positions comme le jeu, et l'attrape.
+- `REFUSED_KEY_MS` (`KP_Client.lua`) : 500 au lieu de 3000. L'ouverture automatique, elle, attend toujours le retour au sol, pour ne
+  pas redemander à chaque image.
+- `KP.shore`, `Client.goAshore`, `Client.ashoreStep` : bonds de 10 cases, un toutes les 1,5 s (l'anti-triche de vitesse admet 20 cases/s) ; message `wet`
+  au serveur, pour reprendre après une déconnexion en chemin. Détail : [docs/technique.md](docs/technique.md).
+- `Server.squareBelow` (`KP_Server.lua`) : loin de tout bâtiment, un serveur n'a aucune case en l'air ; la case du joueur est alors celle de l'eau, et la
+  0.1.17 la prenait pour un sol.
+- `KP.isWater` : un ponton ou un plancher bâti est pour le jeu de l'eau et un sol à la fois (`hasFloorOverWater`) ; ce n'est plus de l'eau, sauf un rocher
+  seul, sans case à côté où aller.
+- Bancs hors jeu : g4, g5 et h5 (solo), g2 (à plusieurs), cinq versions cassées de plus. Le banc mesure maintenant la vitesse comme le jeu, sur une
+  seconde au moins, et rend au joueur qui revient les données de son personnage.
+- Essai hors jeu `tests/sim_mp.lua`, étape i2 : refus en pleine chute puis K, voile rouverte 0,6 s après, aucun dégât ; la version
+  cassée (3 s) est attrapée.
+
 ## 0.1.19 — 28/12/2026
 
 - Enfiler le parachute s'entend maintenant comme enfiler un grand sac à dos du jeu.

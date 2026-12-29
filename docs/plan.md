@@ -73,6 +73,7 @@ l'atterrissage, la voile retombe (images d'ouverture à l'envers, 0,48 s).
 | C→S | `pos` | `{q, s, x, y, z, u, w, a, b, g, v}` toutes les 200 ms | voile ouverte de ce joueur, même `q`, `s` croissant, 1 message / 120 ms en moyenne (3 d'avance), saut ≤ 1,5 + 3,5 cases/s, ne remonte pas ; voile ouverte plus portée sur la copie → voile fermée ; voile cachée faute de nouvelles → reprise (0.1.1) |
 | C→S | `land` | `{q, x, y, z, r}` | voile ouverte (ou voile ouverte portée) : changée en « à replier » ; chute de la copie remise à zéro 3 s de plus (10 s si `r` = reconnexion) |
 | C→S | `abort` | `{q, why}` | mort en l'air : voile fermée, rien à changer dans l'inventaire |
+| C→S | `wet` | `{on}` (0.1.20) | gardé dans les données du personnage : en chemin vers la rive |
 | S→C | `res` | `{c, k = false, w = clé du texte, q}` | au demandeur seulement |
 | S→C | `canopy` | `{i, n, on, o, rs, l, x, y, z, u, w, a, b, g, v, s}` | aux joueurs à moins de 120 cases, sauf le parachutiste ; `n` = numéro de voile donné par le serveur, `o` = vient de s'ouvrir, `l` = vient d'atterrir, `on = false` = fermée |
 
@@ -108,14 +109,14 @@ façon, x et y compris, et sa case recalculée par `setCurrentSquareFromPosition
 | Reconnexion en l'air (multijoueur) | comme Dragon Bloodline (`rejoinStep`) : 10 s pendant lesquelles la chute est remise à zéro ; dès que la carte est chargée, le personnage est reposé au sol à la verticale ; `land {r}` au serveur, qui protège sa copie 10 s |
 | Trop bas | pas d'ouverture sous 2 étages (automatique) ou 1,5 étage (touche) : chute normale du jeu |
 | Toit | le jeu trouve le premier sol plein (toit plat, balcon) : atterrissage dessus ; toits en pente ⏳ |
-| Eau | évitée près du sol (terre à moins de 8 cases) ; sinon on se pose dans l'eau ⏳ |
+| Eau | évitée près du sol (terre à moins de 8 cases) ; sinon, une fois posé, mené à la rive la plus proche (45 cases, 0.1.20) |
 | Zombies au sol | rien de spécial : atterrissage debout au milieu d'eux (se diriger avant) |
 | Mort en l'air | voile fermée chez tous (`abort`, et le serveur voit la mort) ; le corps est posé au sol (0.1.16 : le jeu ne fait pas tomber un mort) ; la voile ouverte reste sur le corps (repliable) |
 | Le jeu rame | vraie durée de l'image (`getTimeDelta`) : plafond et pose au sol restent justes ; une image très longue peut faire voir un instant l'animation de chute, sans dégâts |
 | Sac à dos | même emplacement : porter le parachute retire le sac à dos (choix 0.1 : pas d'emplacement à soi) |
 | Parachute retiré en l'air | plus rien sur le dos pendant 1 s (deux contrôles) : voile fermée (`abort`), chute normale |
 | Autre parachute plié enfilé en l'air (0.1.1) | la voile ouverte n'est plus sur le dos : voile fermée chez le joueur (deux contrôles) et sur le serveur (`pos`) ; le parachute plié s'ouvre à son tour s'il reste 2 étages |
-| Refus du serveur (0.1.1) | voile fermée une fois ; plus d'ouverture automatique avant le sol ; K de nouveau après 3 s |
+| Refus du serveur (0.1.1) | voile fermée une fois ; plus d'ouverture automatique avant le sol ; K de nouveau après 0,5 s (0.1.20) |
 | Jeu du parachutiste figé (0.1.1) | 10 s sans `pos` : voile cachée aux autres, copie du serveur protégée jusqu'à la fin de la plus longue descente (32 étages à la vitesse la plus lente, + 25 % = 160 s), voile reprise au `pos` suivant |
 | Ouverture trop basse (0.1.1) | si le jeu va poser le personnage avec une vraie chute pendant l'ouverture : pose rendue au jeu juste avant (`bLandAnimFinished` effacée), sa chute et sa mise à genoux se jouent |
 | Manette, écran partagé, chute « ragdoll » | limites connues (README) : pas de pilotage ni de touche à la manette ; seul le joueur 1 ; pas d'ouverture en ragdoll (le jeu ne fait plus sa chute) |

@@ -249,6 +249,12 @@ function H.abort(player, args)
     KP.log(string.format("abort #%d by %s: %s", c.n, KP.who(player), tostring(args.why)))
 end
 
+-- 0.1.20 : posé sur l'eau, en chemin vers la rive (KP_Client.lua, Client.ashoreStep) : { on }. Gardé avec le personnage, que le
+-- joueur retrouve à sa connexion suivante.
+function H.wet(player, args)
+    player:getModData().KP_wet = args.on == true or nil
+end
+
 -- Point d'entrée de toutes les demandes (multijoueur : OnClientCommand ; solo : appel direct, KP_Net.lua).
 function Server.handle(cmd, player, args)
     if player == nil or type(cmd) ~= "string" then return end
@@ -354,7 +360,9 @@ end
 function Server.squareBelow(player)
     if not KP.backType(player) then return nil end
     local sq = player:getCurrentSquare()
-    if not sq or sq:TreatAsSolidFloor() or sq:getFloor() ~= nil then return nil end
+    if not sq then return nil end
+    -- (0.1.20 : loin de tout bâtiment, un serveur n'a aucune case en l'air ; la case du joueur est alors celle de l'eau)
+    if (sq:TreatAsSolidFloor() or sq:getFloor() ~= nil) and not KP.isWater(sq:getX(), sq:getY(), sq:getZ()) then return nil end
     local x, y, z = KP.bodySpot(player)
     return getCell():getGridSquare(math.floor(x), math.floor(y), z)
 end

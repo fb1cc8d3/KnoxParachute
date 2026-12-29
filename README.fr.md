@@ -11,7 +11,7 @@ Un parachute à porter sur le dos : vous sautez du toit d'un immeuble, la voile 
 touches de déplacement et vous vous posez sans une égratignure. On le trouve, rarement, dans le matériel de l'armée,
 ou on le coud avec un sac à dos et quelques objets du jeu.
 
-Version **0.1.19** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `KnoxParachute` · Workshop : [3851407334](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334)
+Version **0.1.20** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `KnoxParachute` · Workshop : [3851407334](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334)
 
 <!-- in-game animation: coming -->
 
@@ -224,8 +224,10 @@ Tout le détail, avec le code du jeu vérifié pour chaque point : [docs/techniq
 - **Chute « ragdoll »** (renversé près d'un bord par un véhicule ou un zombie) : la voile ne s'ouvre pas.
 - Le parachute et un sac à dos ne se portent pas ensemble (même emplacement).
 - Retirer le parachute du dos en plein vol ferme la voile : vous tombez.
-- Toits en pente et grandes étendues d'eau sous le point d'atterrissage ne sont pas traités à part. Au sol, vous vous
-  posez debout, même au milieu des zombies : dirigez-vous avant.
+- **Atterrir dans l'eau** : le jeu ne laisse pas sortir à pied d'une case d'eau, vous êtes donc mis sur la rive la plus proche,
+  jusqu'à 45 cases. Plus loin, vous restez sur l'eau ; la rive est cherchée de nouveau à chaque chargement de la partie.
+- Les toits en pente sous le point d'atterrissage ne sont pas traités à part. Au sol, vous vous posez debout, même au
+  milieu des zombies : dirigez-vous avant.
 - Si le jeu rame très fort, l'animation de chute peut apparaître un instant, sans dégâts. Chez les autres joueurs, le
   parachutiste apparaît avec le retard du réseau.
 - **De haut, une partie du sol peut paraître noire.** Le jeu laisse noires les cases derrière votre personnage que vous

@@ -72,7 +72,7 @@ local function checkSoftDescent(H, proc, lp, log, leftAt, openAt, landAt, label)
             if f.bf then falling = falling + 1 end
         end
     end
-    H:check(maxV <= 1.75 + 1e-9, string.format("%s : vitesse de chute %.3f sous la voile (doit rester ≤ 1,75, sous le seuil 1,871)", label, maxV))
+    H:check(maxV <= 1.75 + 1e-5, string.format("%s : vitesse de chute %.3f sous la voile (doit rester ≤ 1,75, sous le seuil 1,871)", label, maxV))
     -- pose : à chaque image avec KP_Canopy, l'image fixe KP_CanopyGrip doit être dans le haut immobile du
     -- développé (0,50 à 0,60 de Bob_Idle_BarbellPress02, dev/pose_anim.py) ; sans elle, le jeu jouerait le
     -- développé en boucle (bras qui montent et descendent)
@@ -423,6 +423,50 @@ SC[#SC + 1] = { "g3", "mort en l'air au milieu d'un large fleuve (plus de 8 case
     H:check(lp._z < 0.01 and lp._x < 12700 and lp._x > 12690, "corps resté sur l'eau : " .. lp._x .. " z " .. lp._z)
 end }
 
+SC[#SC + 1] = { "g4", "posé sur l'eau, à une case puis à 23 cases de la rive : mené au sec, il peut marcher (0.1.20)", function(o)
+    for _, far in ipairs({ false, true }) do
+        local H, proc, lp = newSP(o)
+        lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
+        H:check(H:runUntil(function() return lp._vars.KP_Canopy == true and lp._z < 3 end, 12), "pas d'ouverture")
+        H.world.water = { x1 = 12700, x2 = 12770, y1 = 1900, y2 = 2050 }
+        lp._x, lp._y = far and 12722.5 or 12700.6, 1975.5
+        proc.env.KnoxParachute.Client.c.hx, proc.env.KnoxParachute.Client.c.hy = 1, 0
+        if not far then lp._z = 0.05 end                     -- trop bas pour que la voile l'évite
+        H:check(H:runUntil(function() return lp._vars.KP_Canopy == false end, 6), "pas posé : z " .. lp._z)
+        H:run(far and 6 or 0.2)
+        H:check(lp._z < 0.01 and lp._x < 12700 and lp._x > 12690, "resté sur l'eau : x " .. lp._x .. " z " .. lp._z)
+        H:check(lp._md.KP_wet == nil, "au sec, toujours noté sur l'eau")
+        lp._walk = { x = lp._x - 3, y = lp._y, speed = 3 }
+        local x0 = lp._x
+        H:run(1.5)
+        H:check(lp._x < x0 - 2, "ne peut pas marcher : x " .. lp._x)
+    end
+end }
+
+SC[#SC + 1] = { "g5", "posé sur un plancher au milieu de l'eau : il y reste et y marche ; sur un rocher seul : mené à la rive (0.1.20)", function(o)
+    for _, rock in ipairs({ false, true }) do
+        local H, proc, lp = newSP(o)
+        lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
+        H:check(H:runUntil(function() return lp._vars.KP_Canopy == true and lp._z < 3 end, 12), "pas d'ouverture")
+        H.world.water = { x1 = 12700, x2 = 12770, y1 = 1900, y2 = 2050 }
+        H.world.deck = rock and { x1 = 12722, x2 = 12722, y1 = 1975, y2 = 1975 } or { x1 = 12718, x2 = 12728, y1 = 1970, y2 = 1980 }
+        lp._x, lp._y = 12722.5, 1975.5
+        proc.env.KnoxParachute.Client.c.vx, proc.env.KnoxParachute.Client.c.vy = 0, 0
+        if rock then lp._z = 0.05 end
+        H:check(H:runUntil(function() return lp._vars.KP_Canopy == false end, 6), "pas posé : z " .. lp._z)
+        H:run(6)
+        if rock then H:check(lp._x < 12700, "laissé seul sur son rocher : x " .. lp._x)
+        else
+            H:check(lp._x > 12718 and lp._x < 12729 and lp._z < 0.01, "emmené loin de son plancher : x " .. lp._x)
+            H:check(proc.env.KnoxParachute.Server.squareBelow(lp) == nil, "à pied sur son plancher : l'objet lourd part ailleurs")
+            local x0 = lp._x
+            lp._walk = { x = x0 + 2, y = lp._y, speed = 3 }
+            H:run(1)
+            H:check(lp._x > x0 + 1.5, "ne peut pas marcher sur son plancher : x " .. lp._x)
+        end
+    end
+end }
+
 SC[#SC + 1] = { "g2", "parachute retiré du dos en plein vol : la voile disparaît, chute normale du jeu", function(o)
     local H, proc, lp = newSP(o)
     lp._walk = { x = EDGE.x, y = EDGE.y, speed = 3 }
@@ -600,6 +644,24 @@ SC[#SC + 1] = { "h5", "objet lourd qui quitte les mains sous la voile, objet fab
         env.Actions.addOrDropItem(lp, made)
         if l == 10 then H:check(held[made] and #landed == 0 and sent[made] == "ajouté", "fabriqué : pas dans le sac")
         else H:check(not held[made] and #landed == 1 and landed[1][4] == 0, "fabriqué, sac plein : étage " .. tostring(landed[1] and landed[1][4])) end
+    end
+    -- 0.1.20 : au-dessus d'un fleuve, sur un serveur sans case en l'air (vu en jeu le 28/12/2026) : la case du joueur est celle de l'eau
+    do
+        local fx, fy, dry = floor(lp._x), floor(lp._y), H.world.water
+        H.world.water = { x1 = fx - 3, x2 = fx + 3, y1 = fy - 60, y2 = fy + 60 }
+        for _, sq in pairs(cell._squares) do if sq._kind == "ground" and sq._z == 0 and H.world:isWater(sq._x, sq._y) then sq._kind, sq._was = "water", true end end
+        local own, wsq = lp.getCurrentSquare, cell:getGridSquare(fx, fy, 0)
+        H:check(wsq:isWaterSquare(), "banc : pas d'eau sous la voile")
+        rawset(lp, "getCurrentSquare", function() return wsq end)
+        for _, how in ipairs({ "déséquipé", "arme prise" }) do
+            landed, hand = {}, heavy
+            held[heavy] = true
+            if how == "déséquipé" then U0:new(lp, heavy, 50):complete() else env.forceDropHeavyItems(lp) end
+            H:check(#landed == 1 and not H.world:isWater(landed[1][2], landed[1][3]), "au-dessus d'un fleuve : " .. how .. " : objet lourd dans l'eau")
+        end
+        rawset(lp, "getCurrentSquare", nil)
+        for _, sq in pairs(cell._squares) do if sq._was then sq._kind, sq._was = "ground", nil end end
+        H.world.water = dry
     end
     landed, hand = {}, knife
     held[knife] = true

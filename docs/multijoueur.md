@@ -22,9 +22,10 @@ l'air ») et l'après-midi en 0.1.10 (correction vérifiée) ; voir [État](#ét
 | Parachutiste visible en l'air, à la bonne place | chaque joueur | ✅ (banc) cases créées en l'air autour de lui, chez lui (sinon le jeu ne le dessine plus, 0.1.4) et chez les autres (le jeu retire du monde un joueur au-dessus d'une case inexistante), avec la colonne en dessous jusqu'à l'étage 1 (0.1.9, sinon taches noires sur le sol) ; chez les autres, sa copie est tenue à la position prédite (le jeu n'envoie que l'étage entier) : la hauteur depuis la 0.1.0, x et y aussi depuis la 0.1.10, avec sa case recalculée à son étage (sinon le jeu ne dessine pas le corps). ❌ en jeu avec la 0.1.9 (essai local du 05/12/2026) : suspentes vides et pas de glissade chez l'observateur (copie figée au point du saut, case restée celle du toit), puis glissade d'environ 4,5 cases au sol ; corrigé en 0.1.10, ✅ en jeu l'après-midi (la copie glisse, sa case suit son étage, posée au point du sauteur ; corps vu par le journal, ⏳ sur une image) |
 | Voile, pose bras tendus, sons | chaque joueur | ✅ (banc) chacun les fait lui-même d'après l'état relayé par le serveur (variables de la pose `KP_Canopy` et `KP_CanopyGrip` posées sur la copie du parachutiste ; voile qui retombe éclairée par le toit où il s'est posé) ; sons locaux (`playSoundImpl`), jamais en double |
 | Reconnexion en l'air | le jeu du joueur + le serveur | ✅ (banc) reposé au sol à la verticale, sans dégâts (« Reposé au sol en douceur ») ; la voile devient « à replier » |
+| Posé sur l'eau (0.1.20) | le jeu du joueur | ✅ (banc) mené à la rive par bonds de 10 cases, un toutes les 1,5 s, sous la limite de l'anti-triche de vitesse ; repris à la reconnexion s'il part en chemin |
 | Messages forgés | le serveur | ✅ (banc) vérifiés (objet porté sur le serveur, distance, cadence, voile du bon joueur) |
 | Ouverture après une longue chute libre | le serveur | ✅ (banc) sa copie du joueur est en retard et à l'étage entier : il refuse une voile annoncée au-dessus d'elle (2,5 étages de marge), mais accepte en dessous autant que la chute a pu parcourir pendant ce retard (3 étages + 0,6 s de chute) |
-| Ouverture refusée par le serveur | le jeu du parachutiste | ✅ (banc) la voile se ferme une fois (« Le parachute ne s'est pas ouvert ») ; plus d'ouverture automatique avant le sol, touche K de nouveau après 3 s |
+| Ouverture refusée par le serveur | le jeu du parachutiste | ✅ (banc) la voile se ferme une fois (« Le parachute ne s'est pas ouvert ») ; plus d'ouverture automatique avant le sol, touche K de nouveau après 0,5 s (0.1.20) |
 | Jeu du parachutiste figé (plus de nouvelles 10 s) | le serveur | ✅ (banc) la voile n'est plus montrée aux autres, mais la copie reste protégée jusqu'à la fin de la plus longue descente possible (32 étages à la vitesse la plus lente, + 25 % = 160 s) et la voile reprend dès que le joueur redonne des nouvelles |
 | Butin (parachute dans les meubles) | le **serveur** | `KP_Loot.lua` est dans `server/` ; l'option « Multiplicateur de butin du parachute » est relue après le chargement des options de la sauvegarde |
 
@@ -32,7 +33,8 @@ l'air ») et l'après-midi en 0.1.10 (correction vérifiée) ; voir [État](#ét
 
 Le jeu du parachutiste prévient le serveur (`KP.toServer`, `KP_Net.lua`) : `open` à l'ouverture, `pos` toutes les
 200 ms (5 par seconde) pendant la descente, `land` à l'atterrissage (renvoyé au plus toutes les 3 s si l'objet ne
-change pas), `abort` quand la voile se ferme en l'air. Chaque message nomme sa voile (`q`) : depuis la 0.1.15, le serveur ignore un
+change pas), `abort` quand la voile se ferme en l'air, `wet` (0.1.20) quand il est en chemin vers la rive, puis au sec.
+Les quatre premiers nomment leur voile (`q`) : depuis la 0.1.15, le serveur ignore un
 `abort` d'une voile déjà remplacée (un parachute de secours ouvert juste après, messages arrivés dans le désordre). Le serveur relaie l'état des voiles (`canopy`) aux joueurs à
 moins de 120 cases, avec l'âge de la voile (`k`, 0.1.15) : le son d'ouverture joue chez eux même si une position
 arrive avant le message d'ouverture. En solo, ces « messages » sont des appels directs (le jeu ne déclenche jamais `OnServerCommand`
@@ -41,7 +43,8 @@ en solo). `KP_Server.lua` commence par `if isClient() then return end` : il ne t
 ## Pour l'administrateur
 
 - Serveur : `Mods=KnoxParachute` et `WorkshopItems=3851407334`.
-- Rien à régler. L'anti-triche de vitesse du jeu (20 cases/s à l'horizontale) n'est pas touché (2,5 cases/s au plus).
+- Rien à régler. L'anti-triche de vitesse du jeu (20 cases/s à l'horizontale) n'est pas touché : 2,5 cases/s au plus sous la voile, 10
+  cases par seconde au plus en allant de l'eau à la rive (0.1.20).
 - Conseil : ajouter `-KnoxParachute.pos` à `ClientCommandFilter` (5 messages de position par seconde pendant une
   descente) pour ne pas remplir le journal des commandes.
 

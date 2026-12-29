@@ -188,6 +188,8 @@ function H:connect(name, spec, opts)
     local ids = {}
     equip(self, self.server, sp, spec, ids)
     equip(self, p, lp, spec, ids)
+    -- les données de mod gardées avec le personnage : le serveur les a, et les donne au joueur qui revient (deux copies)
+    for k, v in pairs(spec.md or {}) do sp._md[k], lp._md[k] = v, v end
     self.server.players[spec.id] = sp
     for _, c in ipairs(self.clients) do
         if c ~= p and c.connected then
@@ -251,14 +253,15 @@ function H:serverGotPosition(pl, fromProc)
     local sp = self.server.players[pl.id]
     if not sp or sp._gone then return end
     local t = self.now
-    if sp._lastPosAt and not (sp._speedGraceUntil and t < sp._speedGraceUntil) then
-        local dt = (t - sp._lastPosAt) / 1000
-        if dt > 0 then
-            local v = U.dist2(sp._realx, sp._realy, pl.x, pl.y) / dt
-            if v > 20 then table.insert(self.violations, { t = t, proc = "S", msg = string.format("anti-triche Speed : %.1f cases/s", v) }) end
+    -- l'anti-triche du jeu (AntiCheatSpeed) : vitesse moyenne sur des fenêtres d'au moins 1 s, pas d'un message à l'autre
+    if not sp._lastPosAt then sp._lastPosAt, sp._speedX, sp._speedY = t, pl.x, pl.y end
+    if t - sp._lastPosAt >= 1000 then
+        local v = U.dist2(sp._speedX, sp._speedY, pl.x, pl.y) * 1000 / (t - sp._lastPosAt)
+        if v > 20 and not (sp._speedGraceUntil and t < sp._speedGraceUntil) then
+            table.insert(self.violations, { t = t, proc = "S", msg = string.format("anti-triche Speed : %.1f cases/s", v) })
         end
+        sp._lastPosAt, sp._speedX, sp._speedY = t, pl.x, pl.y
     end
-    sp._lastPosAt = t
     sp._realx, sp._realy, sp._realz = pl.x, pl.y, pl.z
     for _, c in ipairs(self.clients) do
         if c ~= fromProc and c.connected and U.dist2(pl.x, pl.y, c.localPlayer._x, c.localPlayer._y) < 64 then

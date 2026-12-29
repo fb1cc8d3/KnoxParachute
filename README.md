@@ -10,7 +10,7 @@ pavement.*
 A parachute you wear on your back: step off a rooftop, the canopy opens, steer with your movement keys and land
 without a scratch. Find one, rarely, in army gear, or sew your own from a backpack and a few everyday items.
 
-Version **0.1.19** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `KnoxParachute` · Workshop:
+Version **0.1.20** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `KnoxParachute` · Workshop:
 [3851407334](https://steamcommunity.com/sharedfiles/filedetails/?id=3851407334)
 
 <!-- in-game animation: coming -->
@@ -220,8 +220,10 @@ Full details, with the game code each point was checked against (in French): [do
 - **Ragdoll falls** (knocked over near an edge by a vehicle or a zombie): the canopy does not open.
 - The parachute and a backpack cannot be worn together (same slot).
 - Taking the parachute off your back in mid-air closes the canopy: you fall.
-- Pitched roofs and large bodies of water under the landing spot are not handled specially. On the ground you land
-  standing, even in the middle of zombies: steer before you get there.
+- **Landing in water**: the game does not let you walk out of a water tile, so you are put on the nearest bank, up to 45 tiles
+  away. Farther than that you stay on the water; the bank is looked for again each time you load the game.
+- Pitched roofs under the landing spot are not handled specially. On the ground you land standing, even in the middle of
+  zombies: steer before you get there.
 - If the game lags very hard, the fall animation may show for an instant, with no damage. Other players see a jumper
   with the network delay.
 - **From high up, part of the ground can look black.** The game leaves black the squares behind your character that

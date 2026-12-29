@@ -50,7 +50,11 @@ local COLLAPSE_MS = 480         -- après l'atterrissage, la voile retombe (imag
 local WATER_H = 4.0             -- à moins de 4 étages du sol, on évite d'atterrir dans l'eau
 local MP_LAND_RETRY_MS = 3000   -- multijoueur : « land » renvoyé au plus toutes les 3 s si l'objet ne change pas
 local SWAP_WAIT_MS = 5000       -- multijoueur : la voile ouverte doit être sur le dos 5 s au plus après l'ouverture
-local REFUSED_KEY_MS = 3000     -- après un refus du serveur : la touche n'ouvre de nouveau qu'après 3 s
+local REFUSED_KEY_MS = 500      -- après un refus du serveur : la touche ouvre de nouveau après 0,5 s (0.1.20 ; avant, 3 s :
+                                -- 28 étages de chute libre, on touchait le sol sans avoir pu rouvrir, même de l'étage 31)
+local SHORE_R = 45              -- posé sur l'eau : la rive est cherchée à 45 cases (ce jeu n'en a qu'environ 46 autour du joueur)
+local SHORE_STEP, SHORE_MS = 10, 1500   -- mené par bonds de 10 cases, un toutes les 1,5 s : au-delà, l'anti-triche de vitesse
+                                -- d'un serveur dédié pourrait l'exclure (réglages essayés en jeu)
 local CLOSE_H = 0.3             -- pilotage : à moins de 0,3 étage au-dessus d'un étage, ses murs comptent aussi
 local RAIL_H = 0.45             -- une rambarde (environ 1 m) arrête le parachutiste à moins de 0,45 étage au-dessus de son sol
 local WALL_GAP = 0.02           -- arrêté par un mur : on s'arrête à 2 cm de lui
@@ -112,6 +116,7 @@ Client.collapse = nil           -- voile qui retombe après l'atterrissage : { x
 -- recommencer à 1 après une reconnexion
 Client.q = math.floor(getTimestampMs() / 1000) % 100000 * 10
 Client.rejoinUntil = nil
+Client.ashore = nil             -- posé sur l'eau, mené à la rive : { at, x, y } (Client.ashoreStep)
 Client.createdAt = nil
 Client.checkAt = 0
 Client.landSentAt = -1e12
@@ -212,6 +217,56 @@ function Client.land(player, why)
     KP.toServer("land", { q = c.q, x = x, y = y, z = z })
     KP.log(string.format("landed (%s) at %.1f,%.1f z=%.2f after %.1f s, max fall speed under canopy %.2f (game threshold 1.871)",
         why, x, y, z, (now() - c.t0) / 1000, c.maxV))
+    Client.goAshore(player, why == "hard" and SHORE_MS or 0)
+end
+
+-- ---------------------------------------------------------------- posé sur l'eau (0.1.20)
+-- Le jeu refuse tout pas qui part d'une case d'eau : le personnage posé sur un fleuve ne pouvait plus en bouger, même à une case de
+-- la rive (essai du 28/12/2026, partie hébergée). Il est mené à la rive la plus proche, par bonds si elle est loin. Entre
+-- deux bonds, c'est noté dans ses données (KP_wet), chez lui et sur le serveur : coupé en chemin, il y est mené à son retour.
+-- Un message, pas player:transmitModData() : elle remplace toutes les données du personnage sur le serveur, celles des
+-- autres mods comprises.
+local function markWet(player, on)
+    local md = player:getModData()
+    if (md.KP_wet == true) == on then return end
+    md.KP_wet = on or nil
+    KP.toServer("wet", { on = on })
+end
+
+local function onWater(player)
+    return KP.isWater(player:getX(), player:getY(), math.floor(player:getZ() + 0.01))
+end
+
+function Client.goAshore(player, wait)
+    Client.ashore = { at = now() + wait, x = player:getX(), y = player:getY() }
+end
+
+function Client.ashoreStep(player)
+    local a = Client.ashore
+    if now() < a.at or player:getCurrentSquare() == nil then return end        -- (carte pas encore chargée)
+    local x, y = player:getX(), player:getY()
+    -- au sec, ou déplacé par autre chose (administrateur, bateau d'un autre mod) : plus rien à faire
+    if not onWater(player) or player:getVehicle() or math.abs(x - a.x) + math.abs(y - a.y) > 2 then
+        Client.ashore = nil
+        markWet(player, false)
+        return
+    end
+    local tx, ty = KP.shore(x, y, SHORE_R)
+    if not tx then
+        Client.ashore = nil
+        markWet(player, true)                     -- cherchée de nouveau à la prochaine connexion
+        KP.log(string.format("on water at %.1f,%.1f: no bank within %d tiles", x, y, SHORE_R))
+        return
+    end
+    local d = math.sqrt((tx - x) * (tx - x) + (ty - y) * (ty - y))
+    local k = d > SHORE_STEP and SHORE_STEP / d or 1
+    a.x, a.y, a.at = x + (tx - x) * k, y + (ty - y) * k, now() + SHORE_MS
+    player:setX(a.x); player:setY(a.y)
+    player:setLastX(a.x); player:setLastY(a.y)
+    KP.log(string.format("on water at %.1f,%.1f: led to %.1f,%.1f (bank %.1f tiles away)", x, y, a.x, a.y, d))
+    local wet = onWater(player)
+    if not wet then Client.ashore = nil end
+    markWet(player, wet)
 end
 
 -- Voile fermée sans atterrissage (mort, refus du serveur).
@@ -319,7 +374,9 @@ function Client.slide(player, dx, dy)
     local x, y, z = player:getX(), player:getY(), player:getZ()
     local bx, by = false, false
     local nx = x + dx
-    local fx, fnx = math.floor(x), math.floor(nx)
+    -- 0.1.20 : la case visée est lue avec la marge du mur. Le jeu garde une position en « float » (pas de 0,001 case ici) : 12614,9996
+    -- y devient 12615, la case derrière le mur, sans que le mur ait été regardé ; contre une façade ouest ou nord, on passait à travers.
+    local fx, fnx = math.floor(x), math.floor(dx > 0 and nx + WALL_GAP or dx < 0 and nx - WALL_GAP or nx)
     if fnx ~= fx then
         if canPass(cell, fx, math.floor(y), fnx, math.floor(y), z) then
             player:setX(nx)
@@ -333,7 +390,7 @@ function Client.slide(player, dx, dy)
     end
     x = player:getX()
     local ny = y + dy
-    local fy, fny = math.floor(y), math.floor(ny)
+    local fy, fny = math.floor(y), math.floor(dy > 0 and ny + WALL_GAP or dy < 0 and ny - WALL_GAP or ny)
     if fny ~= fy then
         if canPass(cell, math.floor(x), fy, math.floor(x), fny, z) then
             player:setY(ny)
@@ -536,6 +593,7 @@ function Client.rejoinStep(player)
     end
     KP.log(string.format("rejoined %.2f levels above the floor: put down at z=%.2f", h, player:getZ()))
     Client.rejoinUntil = nil
+    Client.goAshore(player, 0)
 end
 
 -- Une voile ouverte est portée, mais ce jeu ne la pilote pas (partie chargée, reconnexion, voile ramassée
@@ -549,8 +607,10 @@ local function orphanOpenCanopy(player)
     end
     if now() - Client.landSentAt < MP_LAND_RETRY_MS then return end
     Client.landSentAt = now()
-    if KP.mode() ~= "sp" and player:getHeightAboveFloor() > 0.3 and not Client.rejoinUntil then
-        Client.rejoinUntil = now() + REJOIN_MS
+    if KP.mode() ~= "sp" and player:getHeightAboveFloor() > 0.3 then
+        Client.rejoinUntil = Client.rejoinUntil or now() + REJOIN_MS
+    elseif not Client.ashore then
+        Client.goAshore(player, 0)       -- 0.1.20 : le jeu a déjà posé celui qui revient (essai du 28/12/2026), sur l'eau peut-être
     end
     KP.toServer("land", { q = Client.q, x = player:getX(), y = player:getY(), z = player:getZ(), r = true })
     KP.log("open canopy worn but not flying: server asked to turn it into a parachute to repack")
@@ -613,6 +673,7 @@ local function onTick()
         return
     end
     if Client.rejoinUntil and not player:isDead() then Client.rejoinStep(player) end
+    if Client.ashore and not player:isDead() then Client.ashoreStep(player) end
     if now() >= Client.checkAt and not player:isDead() then
         Client.checkAt = now() + CHECK_MS
         if KP.wearsOpen(player) then orphanOpenCanopy(player) end
@@ -678,6 +739,8 @@ local function onCreatePlayer(playerIndex, player)
     lockPose(player, false)
     KP.log(string.format("player created at z=%.2f, worn on the back: %s (mode %s, mod %s)",
         player:getZ(), tostring(KP.backType(player)), KP.mode(), KP.VERSION))
+    Client.ashore = nil
+    if player:getModData().KP_wet == true then Client.goAshore(player, SHORE_MS) end
     if KP.wearsOpen(player) then
         if KP.mode() == "sp" then
             Client.open(player, "resume")    -- solo : la voile se rouvre (sa vitesse de chute n'est pas sauvegardée)

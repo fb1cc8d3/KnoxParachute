@@ -95,7 +95,11 @@ Quand les pieds sont à moins d'une fois et demie la descente de la prochaine im
   peut ni marcher, ni courir, ni attaquer. La visée en cours est lâchée à l'ouverture (0.1.16) : le jeu ne lit plus la touche
   ensuite, elle resterait figée.
 - ✅ Vu en jeu (0.1.1, 2026-11-29 : 2,5 cases/s, 7 cases jusqu'au toit d'un immeuble plus bas ; 0.1.3 : glissade
-  vers la rue) ; ⏳ pas encore contre une façade, ni sans le mode debug.
+  vers la rue).
+- Contre un mur (0.1.20) : la case visée se lit avec la marge du mur (`WALL_GAP`, 2 cm), dans le sens du mouvement. Une position du jeu est un
+  « float », qui avance ici par pas de 0,001 : `setX(12614.9996)` range 12615, la case derrière le mur, alors que le calcul du mod était encore
+  devant. L'essai recommence environ sept fois par seconde : on passait à travers en une seconde, vers l'est et vers le sud seulement (vu au
+  banc le 28/12/2026).
 
 ## Rester visible
 
@@ -203,10 +207,15 @@ se gonfler ; à l'atterrissage, elle retombe (les images d'ouverture à l'envers
 ## Eau
 
 À moins de 4 étages du sol, si le sol dessous est de l'eau (`isWaterSquare`), la voile file vers la terre la plus
-proche (8 cases au plus) : se poser dans l'eau peut bloquer le personnage (recherche 01 § 4 ; le jeu refuse tout pas
-qui entre dans une case d'eau ou en sort, `CalculateCollide`, ce qui bloquait cette fuite en 0.1.0). Les grandes
-étendues d'eau (pas de terre à 8 cases) ne sont pas traitées à part. Un corps ou un objet lourd, lui, est ramené sur la
-berge la plus proche jusqu'à 60 cases (`KP.bodySpot`, 0.1.17) : personne n'irait le chercher au fond.
+proche (8 cases au plus). Un ponton ou un plancher bâti sur l'eau n'est pas de l'eau (`hasFloorOverWater`, 0.1.20) ; un rocher seul, si. Se poser dans l'eau peut bloquer le personnage (recherche 01 § 4 ; le jeu refuse tout pas
+qui entre dans une case d'eau ou en sort, `CalculateCollide`, ce qui bloquait cette fuite en 0.1.0). Un corps ou un objet
+lourd, lui, est ramené sur la berge la plus proche jusqu'à 60 cases (`KP.bodySpot`, 0.1.17) : personne n'irait le chercher au fond.
+
+Posé sur l'eau malgré tout (terre à plus de 8 cases, chute dure, reconnexion en l'air), le joueur est mené à la rive la plus
+proche depuis la 0.1.20 (`Client.goAshore`, `Client.ashoreStep`, `KP.shore` : 45 cases au plus, dehors, une case libre). Par bonds de
+10 cases, un toutes les 1,5 s : le serveur mesure la vitesse sur une seconde au moins et n'admet pas plus de 20 cases/s.
+Entre deux bonds, `KP_wet` est posé dans ses données, chez lui et sur le serveur (message `wet`) : s'il quitte la partie en
+chemin, il est mené au sec à son retour. À la reconnexion, le jeu l'a parfois déjà posé à l'étage 0 : le retour à la rive part aussi dans ce cas.
 
 ## Parachute changé en l'air
 
@@ -260,7 +269,7 @@ objet lourd lâché en l'air tombe au sol au lieu de rester suspendu.
   ne s'ouvre pas. Le jeu ne fait alors plus sa chute habituelle (`IsoGameCharacter.isbFalling` faux,
   `shouldBeFalling` faux, `isRagdollFall`), et c'est cette chute que le mod freine : rien de simple à faire.
 - Un sac à dos et le parachute ne se portent pas en même temps (même emplacement « dos »).
-- Toits en pente et grandes étendues d'eau sous le point d'atterrissage ne sont pas traités à part ⏳.
+- Toits en pente sous le point d'atterrissage : pas traités à part ⏳. Eau sans rive à 45 cases : le joueur y reste.
 - Zombies au sol : rien de spécial, on se pose debout au milieu d'eux (se diriger avant).
 - Retirer le parachute du dos en plein vol (menu de l'inventaire) ferme la voile : on tombe. Enfiler un autre
   parachute plié à la place ferme aussi la voile ; le nouveau s'ouvre ensuite s'il reste assez de hauteur (2 étages).
