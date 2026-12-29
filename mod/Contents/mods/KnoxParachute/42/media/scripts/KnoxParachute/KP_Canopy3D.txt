@@ -6,7 +6,7 @@
     n'apparaissent jamais dans le monde ; Hidden = true les retire aussi de la liste d'objets du
     mode debug (Item.DoParam lit « Hidden », jeu 42.22.2).
     1 unité du .glb = 1 case : le jeu agrandit les modèles d'objets de 1,5 et undoCoreScale
-    multiplie scale par 2/3 (méthode vérifiée en jeu par Dragon Bloodline 0.2.1).
+    multiplie scale par 2/3 (méthode vérifiée en jeu).
 */
 module KnoxParachute
 {

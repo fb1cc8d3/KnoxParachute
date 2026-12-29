@@ -1,5 +1,5 @@
 -- Le banc d'essai : horloge commune, le jeu solo OU un serveur et des joueurs (game.lua) reliés par le faux
--- réseau de Dragon Bloodline (net.lua), objets d'inventaire et leur envoi par le serveur, touches, sondes,
+-- réseau (net.lua), objets d'inventaire et leur envoi par le serveur, touches, sondes,
 -- vérifications et contexte d'échec.
 local Strict = require("strict")
 local U = require("util")
@@ -275,7 +275,7 @@ function H:stateExit(proc, lp, impact)
     self.net:post(proc, self.server, "stateExit", { id = lp._id, impact = impact })
 end
 
--- playSound d'un joueur : relayé aux autres joueurs à moins de 70 cases (recherche DBL 07 § 4).
+-- playSound d'un joueur : relayé aux autres joueurs à moins de 70 cases.
 function H:relaySound(proc, name, x, y, z)
     for _, c in ipairs(self.clients) do
         if c ~= proc and c.connected and U.dist2(x, y, c.localPlayer._x, c.localPlayer._y) < 70 then

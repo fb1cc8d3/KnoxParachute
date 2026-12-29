@@ -1,6 +1,6 @@
 -- Knox Parachute : les messages entre les joueurs et le serveur (fichier partagé).
 --
--- Repris de Dragon Bloodline (DBL_Net.lua, même auteur). Le jeu fournit :
+-- Repris d'un autre mod du même auteur. Le jeu fournit :
 --   joueur → serveur : sendClientCommand(joueur, module, commande, table) → Events.OnClientCommand
 --   serveur → joueur : sendServerCommand([joueur,] module, commande, table) → Events.OnServerCommand
 -- Règles du jeu (skill pz-mod-docs, references/multijoueur.md § 2) : une table vide arrive comme nil ;

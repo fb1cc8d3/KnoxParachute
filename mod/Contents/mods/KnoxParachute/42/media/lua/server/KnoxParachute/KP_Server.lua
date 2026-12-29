@@ -60,7 +60,7 @@ local function ignore(player, cmd, why)
 end
 
 -- La copie du serveur ne doit pas « tomber » pendant la descente (voir l'en-tête). Même remise à zéro que
--- Dragon Bloodline (DBL_Server.lua, holdFall).
+-- dans un autre mod du même auteur.
 local function holdFall(p)
     if p and not p:isDead() then
         p:setFallTime(0)

@@ -212,18 +212,18 @@ Traductions (format JSON de l'utilisateur, RRG `Translate/EN/ItemName.json`, cha
 
 | Option | Comment | Coût et risques |
 |---|---|---|
-| **(a) Modèle 3D immobile + `Render3DItem`** (comme DBL) | `.glb` généré en Python, un objet caché par image (`DBL_Frames.txt:8-14`), modèle `static = true, undoCoreScale = true` (`DBL_Models3D.txt:9-16`), dessiné dans `Events.RenderOpaqueObjectsInWorld` (`DBL_Render.lua:264-299`) | ✅ marche en jeu (DBL CHANGELOG 0.2.1 : préchargement, 3D bien orientée, cachée par les toits). Seulement des modèles **sans squelette** ; option du jeu « Display 3D Items » requise (`getCore():isOption3DGroundItem()`, `Core.lua:855`) ; préchargement hors écran (`DBL_Render.lua:206-252`) ; la case de lumière ne doit pas être nil (`:255-262`) ; `rot >= 0` (`docs/modele3d.md`). Local : chaque client dessine |
-| (b) Image 2D | `Events.OnPreUIDraw` + `getRenderer():render(tex, …)`, position par `isoToScreenX/Y` (`DBL_Render.lua:170-183`, `:315`, `:446`) | peu cher ; dessinée par-dessus le monde (passe devant les toits), lumière et zoom à faire à la main. **Bon secours** quand l'option 3D est coupée |
-| (c1) Voile = modèle du vêtement `ParachuteDeployed` | XML `m_Static = true` + `m_AttachBone` (292 vêtements vanilla attachés à `Bip01_Head`, 7 à `Bip01_Pelvis`, grep `PZ/media/clothing/clothingItems`) | envoyé à tous par le jeu (§ 2.3), visible sans l'option 3D. ⏳ : très grand modèle dans le dessin du personnage, la voile suit les mouvements de l'os pendant l'animation de chute, et **elle disparaît avec le joueur distant** quand le jeu le retire du monde en l'air (DBL `docs/recherche/06_mp_vol_anticheat.md:57-66`, ⏳) |
+| **(a) Modèle 3D immobile + `Render3DItem`** (comme un autre mod du même auteur, « l'autre mod » plus bas) | `.glb` généré en Python, un objet caché par image, modèle `static = true, undoCoreScale = true`, dessiné dans `Events.RenderOpaqueObjectsInWorld` | ✅ marche en jeu (essais de l'autre mod : préchargement, 3D bien orientée, cachée par les toits). Seulement des modèles **sans squelette** ; option du jeu « Display 3D Items » requise (`getCore():isOption3DGroundItem()`, `Core.lua:855`) ; préchargement hors écran ; la case de lumière ne doit pas être nil ; `rot >= 0`. Local : chaque client dessine |
+| (b) Image 2D | `Events.OnPreUIDraw` + `getRenderer():render(tex, …)`, position par `isoToScreenX/Y` | peu cher ; dessinée par-dessus le monde (passe devant les toits), lumière et zoom à faire à la main. **Bon secours** quand l'option 3D est coupée |
+| (c1) Voile = modèle du vêtement `ParachuteDeployed` | XML `m_Static = true` + `m_AttachBone` (292 vêtements vanilla attachés à `Bip01_Head`, 7 à `Bip01_Pelvis`, grep `PZ/media/clothing/clothingItems`) | envoyé à tous par le jeu (§ 2.3), visible sans l'option 3D. ⏳ : très grand modèle dans le dessin du personnage, la voile suit les mouvements de l'os pendant l'animation de chute, et **elle disparaît avec le joueur distant** quand le jeu le retire du monde en l'air (recherche 06 de l'autre mod, ⏳) |
 | (c2) Comme le parapluie | parapluie ouvert = objet tenu (`UmbrellaBlack` : `StaticModel` = maillage `Umbrella_Open`, `primaryAnimMask = HoldingUmbrellaRight`, `GEN/items/normal.txt:8835-8849`, `GEN/models_items.txt:872-881`), ouvert par la recette `OpenUmbrella` (`recipes.txt:159-180`) | la voile serait accrochée à la main et suivrait le bras. Utile en revanche : le jeu a déjà une **pose de chute avec le bras levé** (`AnimSets/player/maskingright/fall_loop_umbrellaright.xml`, `Bob_FallIdle_Umbrella` si `bFalling`, et `land_gentle_umbrellaright.xml`) ⏳ |
 | (c3) Point d'attache à soi | `attachment … { bone = … }` ajouté à `model FemaleBody/MaleBody` + `AttachedLocations` (KATTAJ1 `KATTAJ1_Holster_Gun_Locations.txt:1-20`, `KATTAJ1_AttachedLocations.lua:1-5`) | redéfinit le modèle du corps vanilla (compatibilité) ; mêmes limites que (c1) |
 
 ### 3.2 Recommandation : (a), avec (b) en secours
 
-- Repère DBL (`docs/modele3d.md` « Bilan » : 1 unité = 1 case, +Y en haut, 1 étage = 2,449 unités, personnage
+- Repère de l'autre mod (1 unité = 1 case, +Y en haut, 1 étage = 2,449 unités, personnage
   1,47 case). Origine aux pieds ; dôme de **5 cases**, bord à Y ≈ 3,7 (1,5 étage), sommet ≈ 4,6 ; 8 à 12 suspentes
   (triangles fins) jusqu'aux épaules (Y ≈ 1,3) ; 4 images d'ouverture + 2 de « respiration » ; texture à bandes.
-- `Render3DItem(image, caseLumière, x, y, z, cap)`, images préchargées au début comme DBL ; sinon l'image 2D.
+- `Render3DItem(image, caseLumière, x, y, z, cap)`, images préchargées au début ; sinon l'image 2D.
 
 ### 3.3 Faire voir « voile ouverte » aux autres joueurs
 
@@ -241,10 +241,10 @@ Traductions (format JSON de l'utilisateur, RRG `Translate/EN/ItemName.json`, cha
 6. Solo : appeler les fonctions serveur et client directement (`multijoueur.md` § 2) ; `getOnlinePlayers()` y renvoie une
    liste vide (`LuaManager$GlobalObject.getOnlinePlayers@0-27`) : prendre `getSpecificPlayer(0)`.
 
-Images de la voile, forme de DBL : `model KP_Canopy_<n>` (`mesh = KnoxParachute/KP_Canopy_<n>`, `texture = …`,
-`static = true`, `scale = 1.0`, `undoCoreScale = true`, `DBL_Models3D.txt:9-16`) + `item KP_Canopy_<n>` (`base:normal`,
+Images de la voile, forme de l'autre mod : `model KP_Canopy_<n>` (`mesh = KnoxParachute/KP_Canopy_<n>`, `texture = …`,
+`static = true`, `scale = 1.0`, `undoCoreScale = true`) + `item KP_Canopy_<n>` (`base:normal`,
 `Weight = 0`, `WorldStaticModel = KnoxParachute.KP_Canopy_<n>` — avec le module, sinon cherché dans `Base` seulement :
-DBL `docs/modele3d.md` ; `DBL_Frames.txt:8-14`).
+vu dans l'autre mod).
 
 ## 4. Butin (facultatif)
 
@@ -275,7 +275,7 @@ Lancé : `pz_where.py --list …` (outil du skill `pz-mod-docs`, jeu 42.22.2) �
 - ⏳ Les scripts ne disent pas si un évènement FMOD boucle (c'est dans les banques) : écouter en jeu. Plus sûr pour le
   vent : un `KP_Wind.wav` généré avec `loop = true`, comme `PSB_Hum` (`PSB_Sounds.txt:36-40`, vérifié en jeu, PSB
   CHANGELOG ✅). ⏳ Le jeu joue sans doute déjà `LandLight`/`LandHeavy` en fin de chute : ne pas les rejouer.
-- MP (DBL `07_mp_effets.md` § 4) : `emitter:playSound` sur un client est **relayé** (≥ 70 cases) ;
+- MP (recherche 07 de l'autre mod, § 4) : `emitter:playSound` sur un client est **relayé** (≥ 70 cases) ;
   `playSoundImpl(nom, false, nil)` est **local**. Chaque client joue en local d'après l'état reçu (ouverture, vent qui
   suit la voile par `setPos`, arrêt à `open=false`) : pas de double son, même si le joueur distant est retiré du monde.
 

@@ -1,4 +1,4 @@
--- (Copié du banc multijoueur de Dragon Bloodline, tests/mp/, même auteur ; seuls changent cette ligne et le nom du fichier de stubs.)
+-- (Copié du banc multijoueur d'un autre mod du même auteur ; seuls changent cette ligne et le nom du fichier de stubs.)
 -- Objets « stricts » du banc multijoueur : une classe simulée du jeu (IsoPlayer, IsoGridSquare…) dont une
 -- méthode absente ne renvoie pas nil en silence mais une fonction qui plante avec le nom de la méthode.
 --

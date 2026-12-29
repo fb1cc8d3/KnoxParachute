@@ -8,7 +8,7 @@ dédié et partie « Héberger »).
 Ce plan s'appuie sur deux recherches faites dans le code du jeu 42.22.2 :
 [01 chute et atterrissage](recherche/01_chute_et_atterrissage.md) (« R01 § … ») et
 [02 objet, recette, voile](recherche/02_objet_recette_voile.md) (« R02 § … »), et sur les règles du multijoueur
-du skill `pz-mod-docs` (`references/multijoueur.md`), établies pour Dragon Bloodline (même auteur), dont ce
+du skill `pz-mod-docs` (`references/multijoueur.md`), établies pour un autre mod du même auteur, dont ce
 mod reprend les méthodes (réseau, cases créées, pose d'animation, voile 3D, bancs d'essai).
 
 ## 1. Ce que le jeu impose (résumé)
@@ -106,7 +106,7 @@ façon, x et y compris, et sa case recalculée par `setCurrentSquareFromPosition
 | Cas | Comportement |
 |---|---|
 | Partie sauvegardée sous la voile (solo) | au chargement, voile ouverte portée → rouverte tout de suite (le jeu ne sauvegarde pas la vitesse de chute) ; au sol → changée en « à replier » |
-| Reconnexion en l'air (multijoueur) | comme Dragon Bloodline (`rejoinStep`) : 10 s pendant lesquelles la chute est remise à zéro ; dès que la carte est chargée, le personnage est reposé au sol à la verticale ; `land {r}` au serveur, qui protège sa copie 10 s |
+| Reconnexion en l'air (multijoueur) | comme un autre mod du même auteur : 10 s pendant lesquelles la chute est remise à zéro ; dès que la carte est chargée, le personnage est reposé au sol à la verticale ; `land {r}` au serveur, qui protège sa copie 10 s |
 | Trop bas | pas d'ouverture sous 2 étages (automatique) ou 1,5 étage (touche) : chute normale du jeu |
 | Toit | le jeu trouve le premier sol plein (toit plat, balcon) : atterrissage dessus ; toits en pente ⏳ |
 | Eau | évitée près du sol (terre à moins de 8 cases) ; sinon, une fois posé, mené à la rive la plus proche (45 cases, 0.1.20) |
@@ -130,8 +130,8 @@ façon, x et y compris, et sa case recalculée par `setCurrentSquareFromPosition
   hauteur créées comme le jeu (`IsoCell.PlaceLot`), collisions du jeu sur les cases descendues, touches à l'appui et
   au relâchement ; façade à la limite d'un morceau de carte, survol d'une maison, touches de secours, K gardée
   enfoncée, messages, 2e parachute enfilé, chute dure pendant l'ouverture.
-- **Hors jeu, multijoueur** (`tests/sim_mp.lua`) : serveur + parachutiste A + témoin B, faux réseau de Dragon
-  Bloodline ; ouverture et objet changé partout, descente vue par B (dans le monde, à la bonne hauteur, voile
+- **Hors jeu, multijoueur** (`tests/sim_mp.lua`) : serveur + parachutiste A + témoin B, faux réseau d'un
+  autre mod du même auteur ; ouverture et objet changé partout, descente vue par B (dans le monde, à la bonne hauteur, voile
   dessinée, pose), aucun dégât sur le serveur, sons une fois chacun, messages forgés, mort en l'air,
   reconnexion en l'air ; depuis la 0.1.1, un 3e joueur à la tour : K après une longue chute libre, refus une
   seule fois, 2e parachute enfilé, 11 s sans `pos` ; depuis la 0.1.2, la voile d'un autre qui retombe sur un toit

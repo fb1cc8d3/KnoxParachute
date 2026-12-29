@@ -3,7 +3,7 @@
 **Méthode.** Bytecode de `projectzomboid.jar` (42.22) lu avec `mp_move_tools/jdis.py` (tous les opcodes) ;
 classes extraites dans `dossier de travail (non versionné)/chute/` ; mes outils dans `dossier de travail (non versionné)/chute_tools/` (`consts.py` constantes,
 `loth.py`/`lotp.py` fichiers de carte). Lu aussi : Lua, actiongroups et AnimSets vanilla, stubs Umbrella 42.22,
-Dragon Bloodline (DBL), mod Workshop 3816856700. Aucun Java exécuté. `Classe.méthode@n` = offset n du bytecode.
+un autre mod du même auteur (« l'autre mod » plus bas), et le mod Workshop 3816856700, d'une autre personne. Aucun Java exécuté. `Classe.méthode@n` = offset n du bytecode.
 ⏳ = déduit ou à confirmer en jeu. z en **niveaux** (1 niveau = 2,449 m, `FallingConstants.IsoWorldToPhysicsZScale`),
 vitesses en niveaux/s.
 
@@ -14,7 +14,7 @@ vitesses en niveaux/s.
   (`@499-525`) ; si `current == null`, `updateInternal@1-7` sort : pas de chute.
 - **Ordre dans une image, joueur local** (`IsoPlayer.updateInternal1`) : `updateInternal2` (déclenche
   **`OnPlayerUpdate`** `@1141`) → `IsoLivingCharacter.update` → `updateFalling` → `GameClient.sendPlayer2`
-  (paquet réseau) ; puis `OnTick`, après `IsoWorld.update` (vérifié pour DBL, mémoire et 06 §3).
+  (paquet réseau) ; puis `OnTick`, après `IsoWorld.update` (vérifié pour l'autre mod, 06 §3).
 - **Début** (`@0-18`) : pour un `IsoPlayer` qui n'escalade pas, `IsoRoofFixer.FixRoofsAt(current)` (voir §4).
 - **Pas de chute** si `shouldBeFalling()` est faux : `fallTime = 0`, `lastFallSpeed = 0`, `bFalling = false`,
   `isOnGround = true` (`@21-48`). Faux seulement en siège de véhicule, `isClimbing()` (champ `climbing`,
@@ -141,9 +141,9 @@ vitesses en niveaux/s.
      jusqu'à 10 FPS ; 9 niveaux en environ 7 s. Refaire le plafond dans `OnTick` par sécurité.
    - Lua (Umbrella `IsoGameCharacter.lua`) : `getLastFallSpeed` (1517), `setLastFallSpeed` (3440), `setFallTime`
      (3273), `setbFalling` (3842), `isbFalling` (2808), `getHeightAboveFloor` (1450).
-2. **Tenir z soi-même**, comme `hold`/`pin` de DBL (`DBL_Ride.lua:102-108`, épinglage dans `OnTick` **et**
-   `OnPlayerUpdate`) : marche, mais il faut trouver soi-même sol, escaliers, toits, eau et atterrissage (DBL a dû
-   écrire `floorZ`, et un toit en pente l'a trompé, mémoire DBL v0.2.3). À garder pour la reprise en l'air (§4).
+2. **Tenir z soi-même**, comme l'autre mod (épinglage dans `OnTick` **et**
+   `OnPlayerUpdate`) : marche, mais il faut trouver soi-même sol, escaliers, toits, eau et atterrissage (l'autre mod a dû
+   écrire `floorZ`, et un toit en pente l'a trompé). À garder pour la reprise en l'air (§4).
 3. **`setbClimbing(true)` ou `setRagdollFall(true)`** : `shouldBeFalling` faux et `DoLand` inerte, z ne bouge
    plus (lévitation). Mais `climbing` sert aux cordes, échelles, `IsoPlayer.updateInternal2@3317`, et **ne part
    pas** dans les drapeaux de `PlayerPacket` (06 §6) : ne protège pas la copie serveur. À éviter.
@@ -159,8 +159,8 @@ vidé au dernier `exit`, et seul `DoLand` le remplit.
 ### 2.3 Dérive et pilotage
 - Avec `bFalling` faux, le personnage est en `idle`/`movement` : WASD le ferait « marcher en l'air » avec
   l'animation de marche (mouvement différé par défaut des nœuds ⏳). **Bloquer** avec
-  `IsoPlayer:setBlockMovement(true)` (Umbrella `IsoPlayer.lua:857` ; DBL a montré que cela coupe
-  `pressedMovement`, `DBL_Ride.lua:129-135`).
+  `IsoPlayer:setBlockMovement(true)` (Umbrella `IsoPlayer.lua:857` ; l'autre mod a montré que cela coupe
+  `pressedMovement`).
 - **Piloter** : lire les touches, puis **`player:moveUnmodded(dx, dy)`** dans `OnPlayerUpdate`. Il ajoute à
   `nx/ny` (`IsoMovingObject.moveUnmoddedInternal`), `postupdate` applique `DoCollide`, et
   `IsoPlayer.moveUnmodded` refait `setCurrentSquareFromPosition` : **les murs bloquent, sans noclip**. 2 à
@@ -171,12 +171,12 @@ vidé au dernier `exit`, et seul `DoLand` le remplit.
   hauteur (`KP_Client.lua`, `Client.slide`).
 
 ### 2.4 Pose « sous la voile »
-- **Comme DBL** : nœuds AnimSet du mod dans `media/AnimSets/player/idle/` et `movement/`, `m_ConditionPriority`
+- **Comme l'autre mod** : nœuds AnimSet du mod dans `media/AnimSets/player/idle/` et `movement/`, `m_ConditionPriority`
   10, condition `KP_Canopy = true`, `m_DeferredBoneName` vide (pas de déplacement par l'animation ; modèle
-  `DBL/…/AnimSets/player/sitonground-sitting/DBL_Ride.xml`). Ouverture : nœud non bouclé dans `falling/` qui pose
+  un nœud `AnimSets/player/sitonground-sitting/` de l'autre mod). Ouverture : nœud non bouclé dans `falling/` qui pose
   `bLandAnimFinished = true` à la fin, pour sortir proprement vers `idle`.
 - **Animations vanilla possibles** (`media/anims_X/Bob/`) : **`Bob_IdleDriving`** (assis, jambes devant = harnais ;
-  validée par DBL), **`Bob_Ladder_Idle`** (bras levés tenus ; `climbLadder/climbLadderIdle.xml`),
+  validée par l'autre mod), **`Bob_Ladder_Idle`** (bras levés tenus ; `climbLadder/climbLadderIdle.xml`),
   `Bob_ClimbRope` (bras au-dessus de la tête, mais cycle d'escalade), `Bob_EmoteSurrender` (mains en l'air),
   `Bob_FallIdle` (chute libre avant ouverture), `Bob_FallLanding_Small` (présente mais **inutilisée** par les
   AnimSets vanilla) ou `Bob_FallLanding_Heavy` (atterrissage). `Bob_FallIdle*_Umbrella` = sous-états masqués
@@ -206,7 +206,7 @@ vidé au dernier `exit`, et seul `DoLand` le remplit.
 - **Client** : jamais de chute dangereuse grâce au plafond vc (§2.1), donc aucun `exit` avec impact non nul.
 - **Serveur** (`server/KP_Server.lua`, première ligne `if isClient() then return end`) : au message `open`, noter
   `canopy[onlineID]` ; dans **`OnTick`** (10 Hz, après `IsoWorld.update`), `setFallTime(0)`,
-  `setLastFallSpeed(0)`, `setbFalling(false)` sur sa copie, exactement comme `DBL_Server.lua:231-243 holdFall` ;
+  `setLastFallSpeed(0)`, `setbFalling(false)` sur sa copie, exactement comme `holdFall` dans l'autre mod ;
   arrêt à `land`, ou par délai (60 s, ou 2 s au sol). `OnPlayerUpdate` ne tourne pas sur le serveur (05 §1.4).
 
 ### 3.3 Ce que voient les autres
@@ -215,16 +215,14 @@ vidé au dernier `exit`, et seul `DoLand` le remplit.
   les 200 ms. La copie distante **tombe chez l'observateur** (`updateFalling`, 06 §2), plus vite que le
   parachutiste, puis `processClient` la téléporte quand z remonte : saccades.
 - **Disparition** : `PlayerPacket.processClient` **retire du monde** un joueur distant dont la case `(x, y, floor z)`
-  n'existe pas (06 §2, vérifié pour DBL). Le long d'une façade, il disparaît dès que son niveau n'a pas de case
+  n'existe pas (06 §2, vérifié pour l'autre mod). Le long d'une façade, il disparaît dès que son niveau n'a pas de case
   chez l'observateur.
-- **Parade** (code DBL existant ; DBL MP pas encore testé en jeu ⏳) : chaque client crée les cases manquantes à
-  `floor(z)` et `floor(z) − 1` sur 3 × 3 (`getCell():createNewGridSquare(x, y, z, true)`,
-  `DBL_Ride.lua:815-829`) et **épingle z** dans `OnTick` (setZ + setLastZ + remise à zéro de la chute, `pinRemote`
-  `:870-881`) d'après les messages du mod (`z0`, `t0`, `vc`, correction à 2–4 Hz) ; x et y viennent de la synchro
+- **Parade** (code existant dans l'autre mod, pas encore testé à plusieurs en jeu ⏳) : chaque client crée les cases manquantes à
+  `floor(z)` et `floor(z) − 1` sur 3 × 3 (`getCell():createNewGridSquare(x, y, z, true)`) et **épingle z** dans `OnTick` (setZ + setLastZ + remise à zéro de la chute) d'après les messages du mod (`z0`, `t0`, `vc`, correction à 2–4 Hz) ; x et y viennent de la synchro
   vanilla.
 - **Variable de pose** : `setVariable` n'est pas envoyé sur le réseau (sauf `addVariableToSyncList`) et
-  `clearVariable` jamais : chaque client pose `KP_Canopy` vrai ou faux sur la copie distante, comme `DBL_Riding`
-  (06 §6, `DBL_Ride.lua:881, 908`).
+  `clearVariable` jamais : chaque client pose `KP_Canopy` vrai ou faux sur la copie distante, comme l'autre mod
+  (06 §6).
 
 ### 3.4 Anti-triche ✅ (06 §4)
 Speed : seule la vitesse **horizontale** est contrôlée (20 cases/s, moyenne sur 1 s) ; 3 cases/s est sans risque ;
@@ -243,7 +241,7 @@ z non contrôlé. NoClip désactivé par défaut ; `moveUnmodded` respecte les m
 | Sac + parachute | Emplacement `BACK` (`NPCs/BodyLocations.lua:113`) ; emplacements de mod dans `registries.lua` (`ItemBodyLocation.register`, Umbrella `ItemBodyLocation.lua:362` ; exemple Workshop 3521263771) | emplacement du mod, exclusif avec `BACK` ou non (choix de jeu) |
 | Après l'atterrissage | rien dans le jeu | voir les recommandations |
 | Mort en l'air | ⏳ (cadavre en l'air ?) | arrêter le mod ; délai côté serveur |
-| Sauvegarder et quitter en l'air | `fallTime` et `lastFallSpeed` absents de `IsoPlayer.save`/`load` : reprise **au repos** à la hauteur sauvée, mortel à 3,5 niv ou plus (`OnCreatePlayer` : Umbrella `events.lua:550`) | solo : rouvrir la voile ; MP : reposer au sol comme `DBL Ride.rejoinStep` (`DBL_Ride.lua:947-970`, pendant 10 s) |
+| Sauvegarder et quitter en l'air | `fallTime` et `lastFallSpeed` absents de `IsoPlayer.save`/`load` : reprise **au repos** à la hauteur sauvée, mortel à 3,5 niv ou plus (`OnCreatePlayer` : Umbrella `events.lua:550`) | solo : rouvrir la voile ; MP : reposer au sol comme l'autre mod (pendant 10 s) |
 | Voix | `PlayerFallingState.enter` lance `DeathFall` si hauteur > 1,5 | `stopPlayerVoiceSound("DeathFall")` à l'ouverture (Umbrella `IsoPlayer.lua:1105`) |
 
 ## Recommandations pour Knox Parachute
@@ -253,7 +251,7 @@ z non contrôlé. NoClip désactivé par défaut ; `moveUnmodded` respecte les m
    action chronométrée d'environ 60 s de jeu, au sol, sans zombie à moins de 10 cases (option : Couture 1). En MP,
    le remplacement se fait **sur le serveur** (inventaire = serveur, `multijoueur.md` §3) : action avec
    `complete()` côté serveur ⏳ (recherche P2).
-2. **Ouverture** : une **touche** (`PZAPI.ModOptions`, comme DBL), acceptée si voile portée et pliée,
+2. **Ouverture** : une **touche** (`PZAPI.ModOptions`, comme l'autre mod), acceptée si voile portée et pliée,
    `getLastFallSpeed() > 1,871` ou `isbFalling()`, et `getHeightAboveFloor() > 2`. Option bac à sable
    **AutoOpen** (déclencheur de secours) : ouverture seule après 0,8 s de chute libre. Ouverture en 0,5 s (§2.2),
    arrêt de `DeathFall`, puis `KP_Canopy = true` et `setBlockMovement(true)`.
@@ -274,12 +272,12 @@ z non contrôlé. NoClip désactivé par défaut ; `moveUnmodded` respecte les m
      (05 §2.3).
    - **Chaque observateur**, pour chaque parachutiste distant, dans `OnTick` : créer les cases (§3.3), épingler z,
      poser `KP_Canopy`, remettre la chute à zéro ; tout retirer à `on = false` ou après 3 s sans message.
-   - **Solo** : même code, sans réseau (DBL `DBL_Net`).
+   - **Solo** : même code, sans réseau (comme l'autre mod).
 7. **Reprise après sauvegarde** : `md.KP_open` dans le ModData du joueur ; solo : `OnCreatePlayer` → en l'air,
-   rouvrir tout de suite ; MP : comme `rejoinStep` de DBL.
+   rouvrir tout de suite ; MP : comme l'autre mod.
 8. **Tests** : toit du parking (12630, 1975, z = 9), rambarde (tenir E au moins 0,5 s), puis terrasse z = 26 de
    49_5. Journal `-debug` : la ligne `DoLand … speed` (DebugType.FallDamage) **ne doit pas** apparaître sous la
-   voile, ni `OnPlayerGetDamage FALLDOWN` sur le serveur. Banc hors jeu sur le modèle de `DBL tests/sim_mp.lua`.
+   voile, ni `OnPlayerGetDamage FALLDOWN` sur le serveur. Banc hors jeu sur le modèle de celui de l'autre mod.
 
 ## Pièges
 
@@ -297,5 +295,5 @@ z non contrôlé. NoClip désactivé par défaut ; `moveUnmodded` respecte les m
 9. `OnPlayerGetDamage` ne peut pas annuler une chute : fractures et mort viennent après ou en même temps.
 10. `setbClimbing`/`setRagdollFall` pour léviter : effets de bord, et rien côté serveur.
 11. Le jeu force la vitesse ×1 tant que `fallTime > 0` : normal pendant la descente.
-12. `PZLicense.txt` interdit la décompilation sans accord de TIS (déjà signalé pour DBL) : les preuves ci-dessus
+12. `PZLicense.txt` interdit la décompilation sans accord de TIS (déjà signalé pour l'autre mod) : les preuves ci-dessus
     viennent de la lecture du bytecode.

@@ -1,7 +1,7 @@
 # Knox Parachute : multijoueur
 
 Qui exécute quoi, ce que le serveur vérifie, ce que l'administrateur règle, comment tester à plusieurs. Règles du
-multijoueur B42 suivies : celles du skill `pz-mod-docs` (recherches de Dragon Bloodline sur le réseau, le vol et
+multijoueur B42 suivies : celles du skill `pz-mod-docs` (recherches d'un autre mod du même auteur sur le réseau, le vol et
 l'anti-triche, les effets), vérifiées dans le jeu 42.22.2. Plan d'origine : [plan.md](plan.md) ; recherches :
 [recherche/01_chute_et_atterrissage.md](recherche/01_chute_et_atterrissage.md) (§ 3).
 

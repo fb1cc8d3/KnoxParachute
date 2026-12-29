@@ -196,8 +196,8 @@ end
 -- ---------------------------------------------------------------- sons
 -- Joue un son du mod à une position, ICI seulement. Chaque joueur joue lui-même les sons de chaque voile
 -- qu'il voit (la sienne, celles des autres d'après le serveur) : en multijoueur, playSoundImpl n'est pas
--- envoyé sur le réseau ; playSound le serait (aux voisins, qui l'entendraient deux fois : recherche
--- Dragon Bloodline 07 § 4). Le serveur ne joue aucun son. Renvoie l'émetteur et le numéro du son.
+-- envoyé sur le réseau ; playSound le serait (aux voisins, qui l'entendraient deux fois).
+-- Le serveur ne joue aucun son. Renvoie l'émetteur et le numéro du son.
 function KP.playAt(name, x, y, z)
     local mode = KP.mode()
     if mode == "server" then return nil, 0 end

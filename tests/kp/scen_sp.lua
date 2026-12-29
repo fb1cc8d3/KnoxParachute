@@ -94,7 +94,7 @@ local function checkSoftDescent(H, proc, lp, log, leftAt, openAt, landAt, label)
         label, maxGap, gapAt and gapAt.z or 0, gapAt and gapAt.x or 0, gapAt and gapAt.y or 0))
     -- 0.1.9 : chaque case d'air créée à l'étage 2 ou plus a une case juste en dessous. Sinon le jeu la prend
     -- pour un plafond (FBORenderCutaways$ChunkLevelData.calculateOccludingSquares) et ne dessine plus le sol
-    -- caché (FBORenderOcclusion.isOccluded) : taches noires au sol, vues en vol haut (Dragon Bloodline 0.6.0).
+    -- caché (FBORenderOcclusion.isOccluded) : taches noires au sol, vues en vol haut.
     local high, orphans, orphanAt = {}, 0, nil
     for _, sq in pairs(proc.cell._squares) do
         if sq._kind == "created" and sq._z >= 2 then high[#high + 1] = sq end

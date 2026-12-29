@@ -297,8 +297,7 @@ pendant toute la descente) ; une fois au sol, le parachutiste glissait d'environ
 - Correction (`KP_View.lua`, `View.update`, à chaque image) : chez l'observateur, la copie du parachutiste est placée
   à la position prédite (dernier message du serveur prolongé avec sa vitesse, comme la hauteur jusqu'ici) : x, y, z
   et les « last » x, y, z ; puis sa case est recalculée (`setCurrentSquareFromPosition`), une fois créées au besoin
-  les cases d'air à son étage. La voile, dessinée à la place de cette copie, glisse avec elle. Dragon Bloodline
-  tient de la même façon les joueurs montés des autres (`pinRemote`).
+  les cases d'air à son étage. La voile, dessinée à la place de cette copie, glisse avec elle.
 - `KP.VERSION` (`KP_Core.lua`) passe à 0.1.10, comme `mod.info` ; page Workshop (`mod/workshop.txt`) : version, et
   ligne « Multiplayer » avec l'essai local réel.
 
@@ -345,7 +344,7 @@ Tests :
 
 ## 0.1.9 — 04/12/2026
 
-**Plus de taches noires sur le sol en vol haut.** Vu en jeu avec Dragon Bloodline 0.6.0, qui crée les mêmes cases
+**Plus de taches noires sur le sol en vol haut.** Vu en jeu avec un autre mod du même auteur, qui crée les mêmes cases
 d'air : au-dessus du 2e étage, des carrés noirs apparaissaient sur le sol.
 - Pour garder le parachutiste visible, le mod crée des cases vides autour de lui, à son étage et à celui du dessous
   (depuis la 0.1.4).
@@ -674,7 +673,7 @@ Corrections après une relecture neuve du code de la 0.1.0 (13 points, chacun re
 - **Lumière des voiles des autres joueurs** (revue § 5). La voile était éclairée par la première case qui
   existe sous elle, souvent une case d'air créée par le mod en multijoueur (sans sol ni lumière du jeu) :
   voile trop sombre, voire noire. Maintenant : la lumière du sol sous la voile (première case pleine,
-  `TreatAsSolidFloor`, comme Dragon Bloodline), sinon celle de l'étage 0 (`Render3DItem` prend la lumière de
+  `TreatAsSolidFloor`), sinon celle de l'étage 0 (`Render3DItem` prend la lumière de
   la case donnée : `ItemModelRenderer.init`, `IsoGridSquare.interpolateLight`).
 - **Un 2e parachute plié enfilé en plein vol** (revue § 6). La descente continuait sous un parachute plié,
   qui restait plié à l'atterrissage : un saut sans repliage. Maintenant, dès que la voile ouverte n'est plus

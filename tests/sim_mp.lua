@@ -1,7 +1,7 @@
 -- Banc d'essai MULTIJOUEUR hors jeu de Knox Parachute (plan : docs/plan.md, § 7).
 --
 -- Un serveur et des joueurs, chacun dans son propre environnement Lua, reliés par un faux réseau qui suit
--- les règles du jeu (repris du banc de Dragon Bloodline, tests/mp : messages livrés au tic suivant, dans le
+-- les règles du jeu (repris du banc d'un autre mod du même auteur : messages livrés au tic suivant, dans le
 -- désordre, table vide → nil ; position des joueurs envoyée toutes les 200 ms à l'étage ENTIER, joueur
 -- retiré du monde chez les autres si sa case n'existe pas ; objets portés et inventaire décidés par le
 -- serveur ; sons playSound relayés aux voisins) et un serveur qui fait la chute de sa copie de chaque
@@ -61,7 +61,7 @@ local MUTATIONS = {
     { "les autres joueurs ne créent pas de cases en l'air",
       { ["client/KnoxParachute/KP_View.lua"] = { { "                sq = cell:createNewGridSquare(fx + dx, fy + dy, zi, true)", "                sq = nil" } } },
       "retiré du monde" },
-    -- 0.1.9 : cases d'air sans colonne en dessous (taches noires sur le sol, vues avec Dragon Bloodline 0.6.0)
+    -- 0.1.9 : cases d'air sans colonne en dessous (taches noires sur le sol, vues avec un autre mod)
     { "cases d'air créées sans case en dessous (taches noires au sol)",
       { ["shared/KnoxParachute/KP_Core.lua"] = { { "    if zi < 2 or cell:getGridSquare(x, y, zi - 1) ~= nil then return 0 end", "    if true then return 0 end" } } },
       "sans case en dessous" },

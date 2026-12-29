@@ -1,6 +1,6 @@
 -- Knox Parachute : dessin des voiles ouvertes (la sienne et celles des autres joueurs).
 --
--- Méthode de Dragon Bloodline (DBL_Render.lua, même auteur, vérifiée en jeu en 0.2.1) :
+-- Méthode d'un autre mod du même auteur, vérifiée en jeu :
 -- 1. En 3D (option du jeu « Affichage des objets 3D » cochée, getCore():isOption3DGroundItem()) : la voile
 --    est un vrai modèle 3D immobile, dessiné par le jeu avec Render3DItem dans
 --    Events.RenderOpaqueObjectsInWorld, pendant le dessin du monde : elle a la lumière du jeu (nuit), le
@@ -103,7 +103,7 @@ function Render.list()
 end
 
 -- Angle donné à Render3DItem : le cap en degrés, ramené dans [0, 360) (un angle négatif ferait passer le
--- jeu par une image en cache au lieu du dessin 3D direct, Dragon Bloodline docs/modele3d.md).
+-- jeu par une image en cache au lieu du dessin 3D direct).
 local function rotation(hx, hy)
     local r = math.deg(math.atan2(hy or 0, hx or 1)) % 360
     if r < 0 then r = r + 360 end
@@ -125,7 +125,7 @@ end
 
 -- Le jeu charge un modèle 3D la première fois qu'on le dessine, en arrière-plan ; d'ici là, Render3DItem
 -- ne dessine rien. On dessine donc chaque image une fois, loin hors de l'écran, pendant les premières
--- secondes (comme Dragon Bloodline) ; la voile est dessinée en 2D en attendant.
+-- secondes ; la voile est dessinée en 2D en attendant.
 local warm = { done = false, list = nil, i = 0, untilMs = nil, calls = 0 }
 local function warmup(player, square)
     if warm.done then return true end
@@ -240,7 +240,7 @@ local function tex(name)
     return tt or nil
 end
 
--- Pixels d'écran par case au zoom actuel (mesurés autour du joueur, comme Dragon Bloodline).
+-- Pixels d'écran par case au zoom actuel (mesurés autour du joueur).
 local function screenScale(player)
     local px, py = player:getX(), player:getY()
     local ppm = (isoToScreenX(0, px + 1, py, 0) - isoToScreenX(0, px, py, 0)) / SQ2

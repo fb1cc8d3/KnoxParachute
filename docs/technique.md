@@ -91,7 +91,7 @@ Quand les pieds sont à moins d'une fois et demie la descente de la prochaine im
 - `setX` tient bon : le jeu note l'ancienne position après `OnPlayerUpdate` (`IsoGameCharacter.updateInternal`) et,
   si son propre test refuse le pas, il ramène le personnage à cette position-là.
 - Les déplacements normaux sont coupés par `setBlockMovement(true)` (vérifié : `IsoPlayer.updateMovementFromInput`
-  sort tout de suite ; méthode éprouvée en jeu par Dragon Bloodline 0.2.2). Pendant la descente, le personnage ne
+  sort tout de suite ; méthode éprouvée en jeu par un autre mod du même auteur). Pendant la descente, le personnage ne
   peut ni marcher, ni courir, ni attaquer. La visée en cours est lâchée à l'ouverture (0.1.16) : le jeu ne lit plus la touche
   ensuite, elle resterait figée.
 - ✅ Vu en jeu (0.1.1, 2026-11-29 : 2,5 cases/s, 7 cases jusqu'au toit d'un immeuble plus bas ; 0.1.3 : glissade
@@ -119,7 +119,7 @@ Quand les pieds sont à moins d'une fois et demie la descente de la prochaine im
   `KP_View`). Sans elle, le jeu prenait une case d'étage sans case juste en dessous pour un plafond
   (`FBORenderCutaways$ChunkLevelData.calculateOccludingSquares`, `getVisionMatrix(0, 0, -1)`) et ne dessinait plus
   le sol qu'elle cachait (`FBORenderOcclusion.isOccluded`) : des carrés noirs sur le sol autour d'un parachutiste
-  haut dans le ciel, au-dessus du 2e étage (vu en jeu avec Dragon Bloodline 0.6.0, qui crée les mêmes cases). Ces
+  haut dans le ciel, au-dessus du 2e étage (vu en jeu avec un autre mod du même auteur, qui crée les mêmes cases). Ces
   cases ne bloquent rien. Les bancs vérifient à la fin de chaque descente qu'aucune case d'air créée à l'étage 2 ou
   plus n'est sans case en dessous. ✅ vu en jeu le 05/12/2026 (essai multijoueur local, avec et sans `-debug`) : plus
   de carrés noirs dans ce que voit le parachutiste.
@@ -130,7 +130,7 @@ Quand les pieds sont à moins d'une fois et demie la descente de la prochaine im
   le toit d'un grand immeuble de Louisville à z = 9. Personnage retourné vers le haut de l'écran : les cases de son
   étage deviennent vues et éclairées (0,96) ; saut en tenant la touche « haut » : tout le sol est dessiné dès z ≈ 6.
   Les arbres de ces cases restent dessinés. Le mode debug n'y est pour rien (même chose sans `-debug`), la
-  téléportation non plus (même chose après 10 s sur place). Dans les captures de Dragon Bloodline, le dragon volait
+  téléportation non plus (même chose après 10 s sur place). Dans les captures d'un autre mod du même auteur, le vol allait
   vers le haut de l'écran : d'où le sol visible.
 - **Chez les autres joueurs** (multijoueur), même règle pour la copie du parachutiste. Chaque joueur crée les cases
   d'air autour des parachutistes qu'il voit (`KP_View`) et tient leur copie, à chaque image, à la position prédite
@@ -190,8 +190,7 @@ se gonfler ; à l'atterrissage, elle retombe (les images d'ouverture à l'envers
 - 9 modèles 3D immobiles (`.glb` générés par `make_canopy.py`, un par image) portés par des objets cachés
   `KnoxParachute.KP_Canopy_*` (`media/scripts/KnoxParachute/KP_Canopy3D.txt`, généré ; `Hidden = true` ne change que
   les listes d'objets : `Item.DoParam`, `InventoryItem.isHidden`). `Render3DItem` les dessine à la position du joueur
-  dans `RenderOpaqueObjectsInWorld`, avec la lumière et le brouillard du jeu (méthode vérifiée en jeu par Dragon
-  Bloodline 0.2.1 : 1 unité du modèle = 1 case avec `undoCoreScale`, angle 0 = est).
+  dans `RenderOpaqueObjectsInWorld`, avec la lumière et le brouillard du jeu (méthode vérifiée en jeu : 1 unité du modèle = 1 case avec `undoCoreScale`, angle 0 = est).
 - **Lumière.** La voile prend la lumière de la case donnée à `Render3DItem`, telle que le jeu l'a calculée pour le
   joueur qui regarde (`ItemModelRenderer.init` → `IsoGridSquare.interpolateLight`, `getVertLight`). Le mod lui donne
   un vrai sol **du dehors** (`Render.lightSquare`), le plus éclairé parmi : le sol sous la voile en partant de l'étage

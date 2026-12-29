@@ -1,4 +1,4 @@
--- (Copié du banc multijoueur de Dragon Bloodline, tests/mp/, même auteur ; inchangé sauf cette ligne.)
+-- (Copié du banc multijoueur d'un autre mod du même auteur ; inchangé sauf cette ligne.)
 -- Outils du banc multijoueur : hasard reproductible, copie « réseau » des tables (règles de TableNetworkUtils),
 -- liste des fichiers Lua d'un dossier, contrôle de syntaxe Kahlua (Lua 5.1).
 local Strict = require("strict")

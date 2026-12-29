@@ -36,7 +36,7 @@ Lua 5.5 (`/opt/homebrew/bin/lua`), jeu imité d'après le code du jeu 42.22.2.
   du même morceau de 8 × 8 cases), avec une tour de 26 étages ; le déplacement suit les collisions du jeu
   (`DoCollide`, `testCollideAdjacent`) ; depuis la 0.1.2, ses cases ont une lumière (dehors 0,8 ; pièce vue de dehors
   et case créée vide : 0).
-- Fichiers repris du banc de Dragon Bloodline : `tests/kp/strict.lua`, `util.lua`, `net.lua`.
+- Fichiers repris du banc d'un autre mod du même auteur : `tests/kp/strict.lua`, `util.lua`, `net.lua`.
 
 ## Versions cassées (`--selftest`)
 

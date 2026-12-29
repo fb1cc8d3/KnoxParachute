@@ -572,7 +572,7 @@ end
 -- ---------------------------------------------------------------- reprise (partie chargée, reconnexion)
 -- Solo : une partie sauvegardée sous la voile se recharge avec la voile ouverte portée → on la rouvre
 -- (le jeu ne sauvegarde pas la vitesse de chute : sans cela, le personnage tomberait comme une pierre).
--- Multijoueur : comme Dragon Bloodline (Ride.rejoinStep), le personnage est reposé au sol à la verticale,
+-- Multijoueur : le personnage est reposé au sol à la verticale,
 -- sans dégâts, dès que la carte sous lui est chargée ; le serveur change la voile en « à replier ».
 function Client.rejoinStep(player)
     if now() > Client.rejoinUntil or player:isDead() then

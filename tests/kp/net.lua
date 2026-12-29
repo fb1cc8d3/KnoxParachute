@@ -1,4 +1,4 @@
--- (Copié du banc multijoueur de Dragon Bloodline, tests/mp/, même auteur ; inchangé sauf cette ligne et la
+-- (Copié du banc multijoueur d'un autre mod du même auteur ; inchangé sauf cette ligne et la
 -- coupure des commandes d'un joueur, Net.cut, ajoutée pour Knox Parachute 0.1.1.)
 -- Faux réseau du banc multijoueur (règles : docs/recherche/05_mp_reseau.md, R1 §2).
 --

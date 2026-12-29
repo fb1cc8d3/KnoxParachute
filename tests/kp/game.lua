@@ -17,8 +17,8 @@
 --   mur sur le bord commun, case d'eau → collision, voisine sans sol dont la case du dessous n'existe pas
 --   → collision ; une collision ramène à la position notée par setLastX (après OnPlayerUpdate).
 -- Le reste (copies des autres joueurs, cases retirées, objets portés envoyés par le serveur, sons locaux ou
--- relayés) suit les règles du skill pz-mod-docs (references/multijoueur.md) et les recherches de Dragon
--- Bloodline, comme son banc tests/mp.
+-- relayés) suit les règles du skill pz-mod-docs (references/multijoueur.md) et les recherches d'un autre
+-- mod du même auteur.
 local Strict = require("strict")
 local U = require("util")
 local W = require("world")
@@ -147,7 +147,7 @@ function Player.m:isGhostMode() return self._ghost == true end
 function Player.m:isClimbing() return self._climbing end
 function Player.m:isAsleep() return false end
 function Player.m:isLocalPlayer() return self._kind == "local" end
-function Player.m:getPlayerNum() return 0 end          -- copies : valeur Java par défaut (⏳ comme Dragon Bloodline)
+function Player.m:getPlayerNum() return 0 end          -- copies : valeur Java par défaut (⏳)
 function Player.m:getOnlineID() return self._id end
 function Player.m:getUsername() return self._user end
 function Player.m:getModData() return self._md end
@@ -778,7 +778,7 @@ function Process:applyWorn(pl)
     p._worn = new
 end
 
--- Paquet de position d'un autre joueur (PlayerPacket.processClient, comme le banc de Dragon Bloodline).
+-- Paquet de position d'un autre joueur (PlayerPacket.processClient).
 function Process:remotePosition(pl)
     local r = self.players[pl.id]
     if not r or r._kind ~= "remote" or r._gone then return end

@@ -6,7 +6,7 @@
 --
 --   1. Le jeu n'envoie la position des autres joueurs qu'à l'ÉTAGE ENTIER, au plus toutes les 200 ms, et
 --      il RETIRE DU MONDE un joueur distant dont la case (x, y, étage) n'existe pas chez nous
---      (PlayerPacket.processClient, vérifié pour Dragon Bloodline) : en l'air, à côté d'une façade, le
+--      (PlayerPacket.processClient, vérifié en jeu) : en l'air, à côté d'une façade, le
 --      parachutiste deviendrait invisible. On crée donc les cases manquantes autour de lui, à son étage
 --      et aux étages voisins (getCell():createNewGridSquare, comme le jeu quand on construit en hauteur),
 --      avec la colonne en dessous jusqu'à l'étage 1 (KP.fillBelow, 0.1.9 : sinon taches noires sur le sol).
@@ -15,10 +15,10 @@
 --      vitesse entre deux messages), et on remet sa chute à zéro, à chaque image (OnTick).
 --      0.1.10 : x et y aussi, et sa case recalculée. Jusqu'à la 0.1.9, seule la hauteur était tenue : le jeu ne
 --      déplaçait plus la copie pendant la descente (x et y figés au point du saut), et sa case restait celle du
---      toit. Or le jeu ne dessine un personnage que si SA CASE est à l'écran (FBORenderCell.renderPlayer, vu pour
---      Dragon Bloodline, Ride.keepVisible) : l'autre joueur voyait la voile avec des suspentes vides, puis le
---      parachutiste glisser de 4,5 cases au sol après l'atterrissage (essai local du 05/12/2026). Dragon Bloodline
---      tient de la même façon les joueurs montés des autres (pinRemote), et on les voit en vol.
+--      toit. Or le jeu ne dessine un personnage que si SA CASE est à l'écran (FBORenderCell.renderPlayer, vu avec
+--      un autre mod) : l'autre joueur voyait la voile avec des suspentes vides, puis le
+--      parachutiste glisser de 4,5 cases au sol après l'atterrissage (essai local du 05/12/2026). Un autre mod
+--      tient de la même façon les joueurs des autres, et on les voit en l'air.
 --   3. Les variables d'animation KP_Canopy et KP_CanopyGrip (pose sous la voile) ne sont pas transmises par le
 --      jeu : chaque joueur les pose lui-même sur les copies des parachutistes qu'il voit (vrai, puis faux à
 --      l'atterrissage ; KP.setCanopyPose).

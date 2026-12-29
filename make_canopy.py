@@ -9,7 +9,7 @@ Le jeu sait dessiner un objet en 3D n'importe où dans le monde (Render3DItem), 
 SANS squelette (immobile). La voile est donc une suite de modèles immobiles (.glb), un par image, que le
 Lua enchaîne comme un dessin animé : 3 images d'ouverture (la voile se gonfle) puis 6 images de
 « respiration » (le tissu se gonfle et se détend un peu, la voile se balance doucement), en boucle.
-C'est la méthode de Dragon Bloodline (même auteur), qui marche en jeu (son CHANGELOG 0.2.1).
+C'est la méthode d'un autre mod du même auteur, qui marche en jeu.
 
 La voile : un dôme un peu carré (vue de dessus : un carré aux coins arrondis, 5 cases de large), fait de
 16 fuseaux de nylon vert armée (« olive drab ») tous de la même couleur, comme une voile de surplus de
@@ -29,7 +29,7 @@ Sorties (dans le dossier 42/ du mod) :
 Et dans le dossier d'images du README : rendu_voile.png (vue de trois quarts, fond transparent) et
 voile_anim.png (animation APNG de la respiration).
 
-Repères (ceux de Dragon Bloodline, docs/modele3d.md de ce dépôt-là, établis dans le code du jeu) :
+Repères (établis dans le code du jeu) :
   - fichier .glb : +Y = haut, +X = avant (cap du personnage), -Z = gauche ; 1 unité = 1 case
     (script de modèle : scale = 1.0, undoCoreScale = true : le jeu multiplie par 1,5 puis par 2/3) ;
   - 1 étage = 2,449 unités (Core.DoPushIsoStuff : z * 2.4494900703430176) ;
@@ -66,7 +66,7 @@ RINGS = [VENT, 0.24, 0.38, 0.53, 0.57, 0.71, 0.85, 0.96, 1.0]
 # Chaque fuseau a sa colonne de GORE_PX pixels dans la texture : u va d'une couture à l'autre, v du sommet
 # (en haut) à l'ourlet (en bas) ; coutures, bande de renfort et ourlet y sont peints. Sous le tissu, une
 # rangée de cases de couleur unie (suspentes, sangles, cheminée, personnage des aperçus).
-# Sens des UV : (0, 0) = coin haut gauche de l'image, comme glTF (vérifié en jeu par Dragon Bloodline 0.3.1).
+# Sens des UV : (0, 0) = coin haut gauche de l'image, comme glTF (vérifié en jeu).
 TEX_W, TEX_H = 512, 256
 GORE_PX = TEX_W // GORES         # 32 pixels par fuseau
 FAB_H = 224                      # hauteur peinte du tissu
@@ -715,7 +715,7 @@ def scripts_text(names):
          "    n'apparaissent jamais dans le monde ; Hidden = true les retire aussi de la liste d'objets du",
          "    mode debug (Item.DoParam lit « Hidden », jeu 42.22.2).",
          "    1 unité du .glb = 1 case : le jeu agrandit les modèles d'objets de 1,5 et undoCoreScale",
-         "    multiplie scale par 2/3 (méthode vérifiée en jeu par Dragon Bloodline 0.2.1).",
+         "    multiplie scale par 2/3 (méthode vérifiée en jeu).",
          "*/",
          "module %s" % MODULE, "{"]
     for n in names:
